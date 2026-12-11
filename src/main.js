@@ -39,9 +39,11 @@ import BulkAddTeam from './components/BulkAddTeam.vue'
 import NonNominated from './components/NonNominated.vue'
 import Visits from './components/Visits.vue'
 import AddPicture from './components/AddPicture.vue'
-import Dashboard     from './components/Dashboard.vue'
-import Day2Briefing  from './components/Day2Briefing.vue'
-import Scripts       from './components/Scripts.vue'
+import Dashboard           from './components/Dashboard.vue'
+import Day2Briefing        from './components/Day2Briefing.vue'
+import Scripts             from './components/Scripts.vue'
+import ImpactScheduleView      from './components/ImpactScheduleView.vue'
+import LeadershipScheduleView  from './components/LeadershipScheduleView.vue'
 
 // ---------- Vuetify instance ----------
 const vuetify = createVuetify({
@@ -68,8 +70,10 @@ const routes = [
   { path: '/adicionar-foto',name: 'AddPhoto',      component: AddPicture },
   { path: '/dashboard',     name: 'Dashboard',     component: Dashboard },
   { path: '/day2',          name: 'Day2Briefing',  component: Day2Briefing },
-  { path: '/scripts',       name: 'Scripts',       component: Scripts },
-  { path: '/adduser',       name: 'AddUser',       component: AddUser },
+  { path: '/scripts',          name: 'Scripts',            component: Scripts },
+  { path: '/impact-schedule',      name: 'ImpactScheduleView',      component: ImpactScheduleView },
+  { path: '/leadership-schedule',  name: 'LeadershipScheduleView',  component: LeadershipScheduleView },
+  { path: '/adduser',          name: 'AddUser',            component: AddUser },
   { path: '/:pathMatch(.*)*', redirect: '/listTeams' },
 ]
 

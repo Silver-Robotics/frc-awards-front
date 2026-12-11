@@ -1,19 +1,20 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 
+
 export const useEventStore = defineStore("eventStore", () => {
   const availableEvents = ref([]);
   const selectedEvent = ref(null);
   const selectedProgram = ref(null);
+  const selectedYear = ref(parseInt(localStorage.getItem("selectedYear"), 10) || 2026);
 
-  // 🔹 1. Restaurar do localStorage ao carregar
+  // Restaurar do localStorage ao carregar
   const savedEvent = localStorage.getItem("selectedEvent");
   const savedProgram = localStorage.getItem("selectedProgram");
 
   if (savedEvent) selectedEvent.value = JSON.parse(savedEvent);
   if (savedProgram) selectedProgram.value = savedProgram;
 
-  // 🔹 2. Funções
   const setAvailableEvents = (events) => {
     availableEvents.value = events;
   };
@@ -24,7 +25,11 @@ export const useEventStore = defineStore("eventStore", () => {
     selectedProgram.value = event?.program || null;
   };
 
-  // 🔹 3. Persistir automaticamente
+  const setSelectedYear = (year) => {
+    selectedYear.value = year;
+    localStorage.setItem("selectedYear", String(year));
+  };
+
   watch(selectedEvent, (val) => {
     localStorage.setItem("selectedEvent", JSON.stringify(val));
   });
@@ -37,7 +42,9 @@ export const useEventStore = defineStore("eventStore", () => {
     availableEvents,
     selectedEvent,
     selectedProgram,
+    selectedYear,
     setAvailableEvents,
     setSelectedEvent,
+    setSelectedYear,
   };
 });

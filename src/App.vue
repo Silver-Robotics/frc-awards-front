@@ -1,5 +1,5 @@
 <template>
-  <v-app>
+  <v-app :class="yearThemeClass">
     <!-- Navigation Drawer -->
     <v-navigation-drawer v-model="drawer" app>
       <v-list>
@@ -9,9 +9,9 @@
           :to="item.route"
         >
           <template v-slot:prepend>
-            <v-icon :icon="item.icon" color="#007FBC" />
+            <v-icon :icon="item.icon" :color="drawerIconColor" />
           </template>
-          <v-list-item-title>{{ item.name }}</v-list-item-title>
+          <v-list-item-title class="menu-item-title">{{ item.name }}</v-list-item-title>
         </v-list-item>
 
         <v-list-item v-if="user" @click="doLogout">
@@ -22,18 +22,18 @@
         </v-list-item>
 
         <div class="drawer-logo">
-          <v-img v-if="event?.program == 'frc'" max-width="160" :src="require('./assets/logo_frc_biocore_vertical.png')" />
+          <v-img v-if="event?.program == 'frc'" max-width="160" :src="drawerLogo" />
           <v-img v-else max-width="100" :src="require('./assets/logo_ftc.png')" />
         </div>
       </v-list>
     </v-navigation-drawer>
 
     <!-- App Bar -->
-    <v-app-bar app :color="event?.program == 'frc' ? '#F7E326' : '#92dbac'" dark>
+    <v-app-bar app :color="appBarColor" dark>
       <v-app-bar-nav-icon @click.stop="drawer = !drawer" />
 
       <v-toolbar-title v-if="event?.program == 'frc'">
-        <v-img src="@/assets/logo_canopy.png" alt="FIRST Canopy" max-height="48" max-width="200" contain />
+        <v-img :src="appBarLogo" :alt="appBarLogoAlt" max-height="48" max-width="200" contain />
       </v-toolbar-title>
       <v-toolbar-title v-else>
         <v-img src="@/assets/logo_text_ftc.png" alt="FTC-Decode" max-height="40" max-width="300" contain />
@@ -52,6 +52,12 @@
 
       <v-spacer />
 
+      <!-- Year selector -->
+      <v-btn-toggle v-model="selectedYear" mandatory density="compact" class="year-toggle mr-2">
+        <v-btn :value="2026" size="small">2026</v-btn>
+        <v-btn :value="2027" size="small">2027</v-btn>
+      </v-btn-toggle>
+
       <!-- Language switcher -->
       <v-btn-toggle v-model="currentLocale" mandatory density="compact" class="locale-toggle mr-2">
         <v-btn value="pt" size="small">PT</v-btn>
@@ -69,26 +75,29 @@
     </v-main>
 
     <!-- Footer -->
-    <v-footer app color="#007FBC">
+    <v-footer app :color="footerColor">
       <span class="white--text">{{ $t('app.copyright') }}</span>
-      <v-img src="@/assets/logo_frc_biocore_wordmark_white.png" alt="FRC BioCore" max-height="36" max-width="260" contain />
+      <v-img :src="footerLogo" :alt="footerLogoAlt" max-height="36" max-width="260" contain />
     </v-footer>
   </v-app>
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, provide } from "vue";
+import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useAuth0 } from "@auth0/auth0-vue";
 import { useEventStore } from "@/stores/eventStore";
 import { useSnackbar } from "@/composables/useSnackbar";
+import { useApi } from "@/composables/useApi";
 import { syncVeeValidateLocale } from "@/plugins/validation";
 
 const { loginWithRedirect, user, isAuthenticated, logout } = useAuth0();
 const { snackbar, snackbarMessage, snackbarColor } = useSnackbar();
 const eventStore = useEventStore();
 const { locale, t } = useI18n();
+const { apiRequest } = useApi();
 
 if (!isAuthenticated.value || !user.value) {
   loginWithRedirect();
@@ -104,6 +113,44 @@ const currentLocale = computed({
   },
 });
 
+// ── Year selector + theme ────────────────────────────────────────────────────
+const selectedYear = computed({
+  get: () => eventStore.selectedYear,
+  set: (val) => eventStore.setSelectedYear(val),
+});
+
+const isFrc = computed(() => event.value?.program === 'frc');
+
+// 2027 = Canopy/BioCore (yellow), 2026 = Reefscape (deep blue)
+const appBarColor = computed(() => {
+  if (!isFrc.value) return '#92dbac';
+  return selectedYear.value === 2027 ? '#F7E326' : '#0083AE';
+});
+const footerColor = computed(() => selectedYear.value === 2027 ? '#007FBC' : '#1E5AA8');
+const drawerIconColor = computed(() => selectedYear.value === 2027 ? '#007FBC' : '#F7E326');
+
+const appBarLogo = computed(() =>
+  selectedYear.value === 2027
+    ? require('./assets/logo_canopy.png')
+    : require('./assets/logo_text.png')
+);
+const appBarLogoAlt = computed(() => selectedYear.value === 2027 ? 'FIRST Canopy' : 'FRC 2026');
+
+const drawerLogo = computed(() =>
+  selectedYear.value === 2027
+    ? require('./assets/logo_frc_biocore_vertical.png')
+    : require('./assets/logo_frc.png')
+);
+
+const footerLogo = computed(() =>
+  selectedYear.value === 2027
+    ? require('./assets/logo_frc_biocore_wordmark_white.png')
+    : require('./assets/first_age_logo.png')
+);
+const footerLogoAlt = computed(() => selectedYear.value === 2027 ? 'FRC BioCore' : 'FRC Reefscape');
+
+const yearThemeClass = computed(() => `year-${selectedYear.value}`);
+
 // ── Nav drawer ───────────────────────────────────────────────────────────────
 const drawer = ref(false);
 
@@ -114,15 +161,54 @@ const isJudge = roles.includes("judge");
 const eventRoles = roles.filter((r) => r !== "admin" && r !== "judge");
 
 // ── Events ───────────────────────────────────────────────────────────────────
-const parsedEvents = eventRoles.map((role) => {
+const allParsedEvents = eventRoles.map((role) => {
   const [eventCode, program] = role.split("-");
-  return {
-    text: eventCode.toUpperCase(),
-    value: eventCode,
-    program: program || null,
-  };
+  return { text: eventCode.toUpperCase(), value: eventCode, program: program || null };
 });
-eventStore.setAvailableEvents(parsedEvents);
+
+// Fetch from the backend which of the user's event codes exist for the selected year,
+// then filter the combobox to only show those.
+const loadEventsForYear = async () => {
+  if (!allParsedEvents.length) {
+    eventStore.setAvailableEvents([]);
+    return;
+  }
+  try {
+    const codes = allParsedEvents.map((e) => e.value).join(",");
+    const existingCodes = await apiRequest(
+      `events/by-codes?codes=${encodeURIComponent(codes)}`,
+      {},
+      true
+    );
+    const lowerCodes = (existingCodes || []).map((c) => c.toLowerCase());
+    const filtered = allParsedEvents.filter((e) =>
+      lowerCodes.includes(e.value.toLowerCase())
+    );
+    eventStore.setAvailableEvents(filtered);
+    // Clear selection if the current event doesn't exist in this year
+    if (eventStore.selectedEvent && !filtered.find((e) => e.value === eventStore.selectedEvent?.value)) {
+      eventStore.setSelectedEvent(null);
+    }
+  } catch {
+    // On error (e.g. migration not yet applied): show existing events only for
+    // the default year 2026; for other years show nothing so the combobox is
+    // not misleading.
+    eventStore.setAvailableEvents(
+      eventStore.selectedYear === 2026 ? allParsedEvents : []
+    );
+    if (eventStore.selectedYear !== 2026) {
+      eventStore.setSelectedEvent(null);
+    }
+  }
+};
+
+// Load on mount and whenever the year changes
+loadEventsForYear();
+watch(selectedYear, loadEventsForYear);
+
+// Expose so child components (e.g. Dashboard) can trigger a refresh after
+// creating a new event without a reactive counter causing loops.
+provide("refreshEventList", loadEventsForYear);
 
 const event = computed({
   get: () => eventStore.selectedEvent,
@@ -142,20 +228,22 @@ const menuItems = computed(() => [
   { key: "visits",       name: t("app.menu.visits"),       icon: "mdi-door-open",            route: "/visits" },
   { key: "awards",       name: t("app.menu.awards"),       icon: "mdi-trophy-award",         route: "/awards" },
   { key: "day2",         name: t("app.menu.day2"),         icon: "mdi-calendar-clock",       route: "/day2" },
-  { key: "scripts",     name: t("app.menu.scripts"),     icon: "mdi-script-text-outline",  route: "/scripts" },
+  { key: "scripts",      name: t("app.menu.scripts"),      icon: "mdi-script-text-outline",        route: "/scripts" },
+  { key: "impactView",      name: t("app.menu.impactView"),      icon: "mdi-calendar-account-outline",  route: "/impact-schedule" },
+  { key: "leadershipView",  name: t("app.menu.leadershipView"),  icon: "mdi-account-star-outline",      route: "/leadership-schedule" },
 ]);
+
+const adminOnlyKeys = new Set(["dashboard"]);
 
 const allowedMenuItems = computed(() => {
   if (!isAuthenticated.value || !user.value) {
     return menuItems.value.filter((item) => item.key === "login");
   }
-  if (isAdmin) {
-    return menuItems.value.filter((item) => item.key !== "login");
-  }
-  if (isJudge) {
-    return menuItems.value.filter((item) => item.key !== "login");
-  }
-  return menuItems.value.filter((item) => item.key !== "login");
+  return menuItems.value.filter((item) => {
+    if (item.key === "login") return false;
+    if (adminOnlyKeys.has(item.key)) return isAdmin;
+    return true;
+  });
 });
 
 // ── Logout ───────────────────────────────────────────────────────────────────
@@ -163,7 +251,7 @@ const doLogout = () => {
   logout({ logoutParams: { returnTo: window.location.origin } });
 };
 
-const events = eventStore.availableEvents;
+const { availableEvents: events } = storeToRefs(eventStore);
 </script>
 
 <style scoped>
@@ -173,11 +261,18 @@ const events = eventStore.availableEvents;
   padding-top: 2rem;
 }
 
+.menu-item-title {
+  white-space: normal !important;
+  line-height: 1.3;
+  overflow: visible !important;
+}
+
 .combo-event {
   margin-top: 1.4rem;
 }
 
-.locale-toggle {
+.locale-toggle,
+.year-toggle {
   border-radius: 6px;
 }
 </style>
