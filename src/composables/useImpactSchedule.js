@@ -6,10 +6,11 @@ export function useImpactSchedule() {
   const api        = useApi();
   const eventStore = useEventStore();
 
-  const days    = ref([]);
-  const rooms   = ref([]);
-  const slots   = ref([]);
-  const loading = ref(false);
+  const days           = ref([]);
+  const rooms          = ref([]);
+  const slots          = ref([]);
+  const loading        = ref(false);
+  const initialLoading = ref(false);
 
   const hdr = () => ({ eventCode: eventStore.selectedEvent?.value ?? "" });
 
@@ -51,19 +52,19 @@ export function useImpactSchedule() {
     } catch { rooms.value = []; }
   };
 
-  const addRoom = async (name) => {
+  const addRoom = async (name, judgeIds = []) => {
     await api.apiRequest("impact-rooms", {
       method: "POST",
       headers: hdr(),
-      body: JSON.stringify({ name, sortOrder: rooms.value.length }),
+      body: JSON.stringify({ name, sortOrder: rooms.value.length, judgeIds }),
     });
     await fetchRooms();
   };
 
-  const renameRoom = async (idRoom, name) => {
+  const renameRoom = async (idRoom, name, judgeIds = []) => {
     await api.apiRequest(`impact-rooms/${idRoom}`, {
       method: "PUT",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, judgeIds }),
     });
     await fetchRooms();
   };
@@ -105,26 +106,37 @@ export function useImpactSchedule() {
     });
   };
 
+  const updateSlot = async (idSlot, payload) => {
+    await api.apiRequest(`impact-slots/${idSlot}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  };
+
   const deleteSlot = async (idSlot) => {
     await api.apiRequest(`impact-slots/${idSlot}`, { method: "DELETE" });
   };
 
   watch(
     () => eventStore.selectedEvent,
-    (nv, ov) => {
+    async (nv, ov) => {
       if (nv?.value && nv.value !== ov?.value) {
-        fetchDays();
-        fetchRooms();
+        initialLoading.value = true;
+        try {
+          await Promise.all([fetchDays(), fetchRooms()]);
+        } finally {
+          initialLoading.value = false;
+        }
       }
     },
     { immediate: true }
   );
 
   return {
-    days, rooms, slots, loading,
+    days, rooms, slots, loading, initialLoading,
     fetchDays, addDay, renameDay, deleteDay,
     fetchRooms, addRoom, renameRoom, deleteRoom,
     fetchSlots, fetchSlotsRaw,
-    addSlot, deleteSlot,
+    addSlot, updateSlot, deleteSlot,
   };
 }

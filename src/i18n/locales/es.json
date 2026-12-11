@@ -24,7 +24,9 @@
       "nonNominated": "Equipos no nominados",
       "visits": "Visitas",
       "awards": "Nominaciones",
-      "scripts": "Scripts"
+      "scripts": "Scripts",
+      "impactView": "Cronograma Impact",
+      "leadershipView": "Cronograma Leadership"
     }
   },
   "home": {
@@ -147,7 +149,8 @@
       "judges": "Jueces",
       "pairs": "Parejas",
       "day2": "Día 2",
-      "impact": "Cronograma Impact"
+      "impact": "Cronograma Impact",
+      "leadership": "Cronograma Leadership"
     },
     "pairs": {
       "newPair": "Nueva pareja",

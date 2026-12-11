@@ -1,9 +1,15 @@
 <template>
   <div>
 
+    <!-- ── Loading skeleton ──────────────────────────────────────────────── -->
+    <template v-if="loadingPairs || loadingGroups">
+      <v-skeleton-loader type="card" class="mb-4" />
+      <v-skeleton-loader type="card" />
+    </template>
+
     <!-- No typed pairs hint -->
     <v-alert
-      v-if="!hasMci && !hasTa"
+      v-else-if="!hasMci && !hasTa"
       type="info"
       variant="tonal"
       icon="mdi-information-outline"
@@ -13,7 +19,7 @@
     </v-alert>
 
     <!-- ── MCI section ── -->
-    <v-card v-if="hasMci" class="mb-6" elevation="2">
+    <v-card v-if="!loadingPairs && !loadingGroups && hasMci" class="mb-6" elevation="2">
       <v-card-title
         class="d-flex align-center py-2 px-4"
         style="background: #BBDEFB; font-size: 1rem"
@@ -114,7 +120,7 @@
     </v-card>
 
     <!-- ── TA section ── -->
-    <v-card v-if="hasTa" elevation="2">
+    <v-card v-if="!loadingPairs && !loadingGroups && hasTa" elevation="2">
       <v-card-title
         class="d-flex align-center py-2 px-4"
         style="background: #C8E6C9; font-size: 1rem"
@@ -223,8 +229,8 @@ import { useAwards } from "@/composables/useAwards";
 import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
 import { usePairs } from "@/composables/usePairs";
 
-const { pairs }                      = usePairs();
-const { getGroup, setGroup, saving } = useAwardGroups();
+const { pairs, loading: loadingPairs }               = usePairs();
+const { getGroup, setGroup, saving, loading: loadingGroups } = useAwardGroups();
 const { groupedAwards }              = useAwards();
 
 // ── Which sections to show ────────────────────────────────────────────────────

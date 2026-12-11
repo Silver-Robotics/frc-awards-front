@@ -6,6 +6,7 @@
       <v-tab value="pairs">{{ $t('dashboard.tabs.pairs') }}</v-tab>
       <v-tab value="day2">{{ $t('dashboard.tabs.day2') }}</v-tab>
       <v-tab value="impact">{{ $t('dashboard.tabs.impact') }}</v-tab>
+      <v-tab value="leadership">{{ $t('dashboard.tabs.leadership') }}</v-tab>
     </v-tabs>
 
     <div class="tab-content">
@@ -63,19 +64,28 @@
         <ImpactSchedule />
       </div>
 
+      <!-- ── Leadership Award interview schedule ── -->
+      <div v-else-if="activeTab === 'leadership'">
+        <LeadershipSchedule />
+      </div>
+
     </div>
   </v-container>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, inject } from "vue";
 import { useApi } from "@/composables/useApi";
+import { useEventStore } from "@/stores/eventStore";
 import JudgesManager  from "./JudgesManager.vue";
 import PairsManager   from "./PairsManager.vue";
 import Day2Matrix     from "./Day2Matrix.vue";
-import ImpactSchedule from "./ImpactSchedule.vue";
+import ImpactSchedule    from "./ImpactSchedule.vue";
+import LeadershipSchedule from "./LeadershipSchedule.vue";
 
 const { apiRequest } = useApi();
+const eventStore = useEventStore();
+const refreshEventList = inject("refreshEventList");
 
 const activeTab = ref("init");
 const loader    = ref(false);
@@ -92,8 +102,13 @@ const startEvent = async () => {
   try {
     await apiRequest("events", {
       method: "POST",
-      body: JSON.stringify({ eventCode: eventCode.value, program: program.value }),
+      body: JSON.stringify({
+        eventCode: eventCode.value,
+        program: program.value,
+        year: eventStore.selectedYear,
+      }),
     });
+    if (refreshEventList) refreshEventList();
   } finally {
     loader.value = false;
   }

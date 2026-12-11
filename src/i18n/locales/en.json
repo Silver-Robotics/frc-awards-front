@@ -24,7 +24,9 @@
       "nonNominated": "Non-nominated Teams",
       "visits": "Visits",
       "awards": "Nominations",
-      "scripts": "Scripts"
+      "scripts": "Scripts",
+      "impactView": "Impact Schedule",
+      "leadershipView": "Leadership Schedule"
     }
   },
   "home": {
@@ -147,7 +149,8 @@
       "judges": "Judges",
       "pairs": "Pairs",
       "day2": "Day 2",
-      "impact": "Impact Schedule"
+      "impact": "Impact Schedule",
+      "leadership": "Leadership Schedule"
     },
     "pairs": {
       "newPair": "New Pair",

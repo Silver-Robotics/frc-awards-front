@@ -1,6 +1,7 @@
 import { useAuth0 } from "@auth0/auth0-vue";
 import { useI18n } from "vue-i18n";
 import { useSnackbar } from "@/composables/useSnackbar";
+import { useEventStore } from "@/stores/eventStore";
 
 /**
  * Authenticated API wrapper with centralised error handling.
@@ -10,6 +11,7 @@ export function useApi() {
   const { getAccessTokenSilently, isAuthenticated, logout } = useAuth0();
   const { showMessage } = useSnackbar();
   const { t } = useI18n();
+  const eventStore = useEventStore();
 
   /**
    * @param {string} url - endpoint path (appended to VUE_APP_SERVER_DOMAIN/api/)
@@ -24,6 +26,11 @@ export function useApi() {
 
       if (!isFormData) {
         headers["Content-Type"] = "application/json";
+      }
+
+      // Auto-inject the selected year so every API call is year-scoped
+      if (!headers['year']) {
+        headers['year'] = String(eventStore.selectedYear ?? 2026);
       }
 
       if (requireAuth && isAuthenticated.value) {

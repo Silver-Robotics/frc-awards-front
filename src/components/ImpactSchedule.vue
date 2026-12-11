@@ -26,8 +26,17 @@
       </v-col>
     </v-row>
 
+    <!-- ── Initial loading skeleton ─────────────────────────────────────── -->
+    <div v-if="initialLoading" class="label-row mb-2">
+      <v-skeleton-loader type="chip" v-for="n in 3" :key="n" class="mr-1" />
+    </div>
+    <div v-if="initialLoading" class="label-row mb-4">
+      <v-skeleton-loader type="chip" v-for="n in 2" :key="n" class="mr-1" />
+    </div>
+    <v-skeleton-loader v-if="initialLoading" type="card" />
+
     <!-- ── Empty state ────────────────────────────────────────────────────── -->
-    <v-card v-if="days.length === 0 || rooms.length === 0"
+    <v-card v-else-if="days.length === 0 || rooms.length === 0"
       variant="tonal" color="grey" class="pa-8 text-center"
     >
       <v-icon size="40" color="grey-lighten-1">mdi-calendar-clock</v-icon>
@@ -37,7 +46,7 @@
       </div>
     </v-card>
 
-    <template v-else>
+    <template v-else-if="!initialLoading">
       <!-- ── Day chips ────────────────────────────────────────────────────── -->
       <div class="label-row mb-2">
         <span class="dim-label">DIAS</span>
@@ -66,7 +75,10 @@
           class="selectable-chip"
           @click="selectRoom(room.idRoom)"
         >
-          {{ room.name }}
+          <span>{{ room.name }}</span>
+          <span v-if="room.judges?.length" class="room-judges-hint ml-1">
+            · {{ room.judges.map(j => j.judgeName).join(', ') }}
+          </span>
           <v-icon size="12" class="ml-1" @click.stop="openRenameRoom(room)">mdi-pencil</v-icon>
           <v-icon size="12" class="ml-1" @click.stop="confirmDeleteRoom(room)">mdi-close-circle</v-icon>
         </v-chip>
@@ -83,6 +95,16 @@
           <v-chip size="x-small" class="ml-3" color="grey">
             {{ sortedSlots.length }} horários
           </v-chip>
+          <v-spacer />
+          <v-btn
+            v-if="sortedSlots.length >= 2"
+            size="small"
+            :variant="swapMode ? 'flat' : 'tonal'"
+            :color="swapMode ? 'warning' : '#007FBC'"
+            prepend-icon="mdi-swap-horizontal"
+            :loading="swapping"
+            @click="toggleSwapMode"
+          >Trocar horários</v-btn>
         </div>
 
         <!-- ── Add slot form ──────────────────────────────────────────────── -->
@@ -146,6 +168,20 @@
           </v-row>
         </v-card>
 
+        <!-- ── Swap mode banner ──────────────────────────────────────────── -->
+        <v-alert
+          v-if="swapMode"
+          :color="swapFirst ? 'success' : '#007FBC'"
+          variant="tonal"
+          density="compact"
+          class="mb-3"
+          :icon="swapFirst ? 'mdi-cursor-pointer' : 'mdi-swap-horizontal'"
+        >
+          <span v-if="!swapFirst">Clique no <strong>primeiro horário</strong> que deseja trocar.</span>
+          <span v-else>Agora clique no <strong>segundo horário</strong> para confirmar a troca.</span>
+          <v-btn size="x-small" variant="text" class="ml-2" @click="cancelSwap">Cancelar</v-btn>
+        </v-alert>
+
         <!-- ── Slots list ─────────────────────────────────────────────────── -->
         <v-skeleton-loader v-if="loading" type="table-row@5" />
 
@@ -155,47 +191,76 @@
           Nenhum horário cadastrado. Use o formulário acima para adicionar.
         </div>
 
-        <v-table v-else density="compact" class="slot-table">
+        <table v-else class="slot-table">
           <thead>
             <tr>
+              <th style="width:28px"></th>
               <th style="width:90px">Horário</th>
               <th>Equipe / Tipo</th>
-              <th style="width:48px"></th>
+              <th style="width:80px"></th>
             </tr>
           </thead>
-          <tbody>
-            <tr
-              v-for="slot in sortedSlots" :key="slot.idSlot"
-              :class="slot.slotType !== 'team' ? 'special-row' : ''"
-            >
-              <td class="font-weight-bold">{{ slot.slotTime }}</td>
-              <td>
-                <v-chip
-                  v-if="slot.slotType === 'lunch'"
-                  size="small" color="orange" variant="tonal"
-                  prepend-icon="mdi-food-fork-drink"
-                >LUNCH</v-chip>
-                <v-chip
-                  v-else-if="slot.slotType === 'break'"
-                  size="small" color="blue-grey" variant="tonal"
-                  prepend-icon="mdi-coffee-outline"
-                >BREAK</v-chip>
-                <span v-else>
-                  <span class="font-weight-bold" style="color:#007FBC">#{{ slot.teamNumber }}</span>
-                  <span class="ml-2 text-grey-darken-1">{{ slot.teamName }}</span>
-                </span>
-              </td>
-              <td>
-                <v-btn
-                  icon size="x-small" variant="text" color="error"
-                  @click="removeSlot(slot.idSlot)"
-                >
-                  <v-icon>mdi-delete-outline</v-icon>
-                </v-btn>
-              </td>
-            </tr>
-          </tbody>
-        </v-table>
+          <draggable
+            v-model="draggableSlots"
+            tag="tbody"
+            item-key="idSlot"
+            handle=".drag-handle"
+            :animation="150"
+            ghost-class="drag-ghost"
+            @start="onDragStart"
+            @end="onDragEnd"
+          >
+            <template #item="{ element: slot }">
+              <tr
+                :class="[
+                  slot.slotType !== 'team' ? 'special-row' : '',
+                  swapMode ? 'swap-row' : '',
+                  swapFirst?.idSlot === slot.idSlot ? 'swap-selected' : '',
+                ]"
+                @click="onSlotClick(slot)"
+              >
+                <td>
+                  <v-icon class="drag-handle" size="16" color="grey-lighten-1">
+                    mdi-drag-vertical
+                  </v-icon>
+                </td>
+                <td class="font-weight-bold">{{ slot.slotTime }}</td>
+                <td>
+                  <v-chip
+                    v-if="slot.slotType === 'lunch'"
+                    size="small" color="orange" variant="tonal"
+                    prepend-icon="mdi-food-fork-drink"
+                  >LUNCH</v-chip>
+                  <v-chip
+                    v-else-if="slot.slotType === 'break'"
+                    size="small" color="blue-grey" variant="tonal"
+                    prepend-icon="mdi-coffee-outline"
+                  >BREAK</v-chip>
+                  <span v-else>
+                    <span class="font-weight-bold" style="color:#007FBC">#{{ slot.teamNumber }}</span>
+                    <span class="ml-2 text-grey-darken-1">{{ slot.teamName }}</span>
+                  </span>
+                </td>
+                <td @click.stop>
+                  <v-btn
+                    icon size="x-small" variant="text" color="grey-darken-1"
+                    :disabled="swapMode"
+                    @click="openEdit(slot)"
+                  >
+                    <v-icon>mdi-pencil-outline</v-icon>
+                  </v-btn>
+                  <v-btn
+                    icon size="x-small" variant="text" color="error"
+                    :disabled="swapMode"
+                    @click="removeSlot(slot.idSlot)"
+                  >
+                    <v-icon>mdi-delete-outline</v-icon>
+                  </v-btn>
+                </td>
+              </tr>
+            </template>
+          </draggable>
+        </table>
       </v-card>
 
       <v-card v-else variant="tonal" color="grey" class="pa-6 text-center text-body-2">
@@ -229,10 +294,10 @@
     </v-dialog>
 
     <!-- ── Add Room dialog ─────────────────────────────────────────────────── -->
-    <v-dialog v-model="addRoomDialog" max-width="380">
+    <v-dialog v-model="addRoomDialog" max-width="420">
       <v-card>
         <v-card-title class="pt-4 pb-2">Nova Sala</v-card-title>
-        <v-card-text>
+        <v-card-text class="d-flex flex-column gap-3">
           <v-text-field
             v-model="newRoomName"
             label="Nome da sala"
@@ -240,6 +305,18 @@
             variant="outlined"
             autofocus
             @keyup.enter="createRoom"
+          />
+          <v-autocomplete
+            v-model="newRoomJudges"
+            :items="judgeOptions"
+            item-title="judgeName"
+            item-value="idJudges"
+            label="Juízes (opcional)"
+            variant="outlined"
+            multiple
+            chips
+            closable-chips
+            no-data-text="Nenhum juiz cadastrado"
           />
         </v-card-text>
         <v-card-actions>
@@ -277,17 +354,88 @@
       </v-card>
     </v-dialog>
 
-    <!-- ── Rename Room dialog ──────────────────────────────────────────────── -->
-    <v-dialog v-model="renameRoomDialog" max-width="380">
+    <!-- ── Edit Slot dialog ──────────────────────────────────────────────── -->
+    <v-dialog v-model="editDialog" max-width="440">
       <v-card>
-        <v-card-title class="pt-4 pb-2">Renomear Sala</v-card-title>
+        <v-card-title class="pt-4 pb-2">Editar Horário</v-card-title>
         <v-card-text>
+          <v-row dense>
+            <v-col cols="12" sm="5">
+              <v-text-field
+                v-model="editForm.slotTime"
+                label="Horário"
+                placeholder="09:30"
+                density="compact"
+                variant="outlined"
+                autofocus
+                hide-details
+              />
+            </v-col>
+            <v-col cols="12" sm="7">
+              <v-select
+                v-model="editForm.slotType"
+                :items="slotTypeOptions"
+                item-title="label"
+                item-value="value"
+                label="Tipo"
+                density="compact"
+                variant="outlined"
+                hide-details
+              />
+            </v-col>
+            <v-col v-if="editForm.slotType === 'team'" cols="12" class="mt-2">
+              <v-autocomplete
+                v-model="editForm.selectedTeam"
+                :items="teamOptions"
+                item-title="label"
+                item-value="id"
+                label="Equipe"
+                density="compact"
+                variant="outlined"
+                hide-details
+                clearable
+                return-object
+                no-data-text="Nenhuma equipe encontrada"
+              />
+            </v-col>
+          </v-row>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn @click="editDialog = false">Cancelar</v-btn>
+          <v-btn
+            color="#007FBC" variant="flat" style="color:#fff"
+            :loading="savingEdit"
+            :disabled="!editForm.slotTime.trim() || (editForm.slotType === 'team' && !editForm.selectedTeam)"
+            @click="saveEdit"
+          >Salvar</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- ── Edit Room dialog ──────────────────────────────────────────────── -->
+    <v-dialog v-model="renameRoomDialog" max-width="420">
+      <v-card>
+        <v-card-title class="pt-4 pb-2">Editar Sala</v-card-title>
+        <v-card-text class="d-flex flex-column gap-3">
           <v-text-field
             v-model="renameRoomName"
-            label="Novo nome"
+            label="Nome da sala"
             variant="outlined"
             autofocus
             @keyup.enter="saveRenameRoom"
+          />
+          <v-autocomplete
+            v-model="renameRoomJudges"
+            :items="judgeOptions"
+            item-title="judgeName"
+            item-value="idJudges"
+            label="Juízes"
+            variant="outlined"
+            multiple
+            chips
+            closable-chips
+            no-data-text="Nenhum juiz cadastrado"
           />
         </v-card-text>
         <v-card-actions>
@@ -305,6 +453,7 @@
 
 <script setup>
 import { ref, computed, watch } from "vue";
+import draggable                from "vuedraggable";
 import { useImpactSchedule }    from "@/composables/useImpactSchedule";
 import { useImpactSchedulePdf } from "@/composables/useImpactSchedulePdf";
 import { useApi }               from "@/composables/useApi";
@@ -318,7 +467,8 @@ const {
   fetchDays, addDay, renameDay, deleteDay,
   fetchRooms, addRoom, renameRoom, deleteRoom,
   fetchSlots, fetchSlotsRaw,
-  addSlot, deleteSlot,
+  addSlot, updateSlot, deleteSlot,
+  initialLoading,
 } = useImpactSchedule();
 
 const { generate: generatePdf } = useImpactSchedulePdf();
@@ -348,6 +498,19 @@ const toMin = (t = "0") => { const [h, m = 0] = t.split(":").map(Number); return
 const sortedSlots = computed(() =>
   [...slots.value].sort((a, b) => toMin(a.slotTime) - toMin(b.slotTime))
 );
+
+// ── Judges list ────────────────────────────────────────────────────────────
+const judgeOptions = ref([]);
+const loadJudges = async () => {
+  if (!eventStore.selectedEvent?.value) return;
+  try {
+    const data = await apiRequest("judges", {
+      headers: { eventCode: eventStore.selectedEvent.value },
+    });
+    judgeOptions.value = data ?? [];
+  } catch { judgeOptions.value = []; }
+};
+loadJudges();
 
 // ── Teams list ─────────────────────────────────────────────────────────────
 const teamOptions = ref([]);
@@ -406,6 +569,130 @@ const removeSlot = async (id) => {
   loadSlots();
 };
 
+// ── Drag-and-drop (troca de horários por arrastar) ────────────────────────
+const draggableSlots = ref([]);
+watch(sortedSlots, (v) => { draggableSlots.value = [...v]; }, { immediate: true });
+
+let preDragSlots = [];
+const onDragStart = () => { preDragSlots = [...draggableSlots.value]; };
+
+const onDragEnd = async (evt) => {
+  if (evt.oldIndex === evt.newIndex) return;
+  const slotA = preDragSlots[evt.oldIndex];
+  const slotB = preDragSlots[evt.newIndex];
+  swapping.value = true;
+  try {
+    await Promise.all([
+      updateSlot(slotA.idSlot, {
+        slotTime: slotB.slotTime,
+        slotType: slotA.slotType,
+        teamNumber: slotA.teamNumber,
+        teamName: slotA.teamName,
+        Teams_idTeams: slotA.Teams_idTeams,
+      }),
+      updateSlot(slotB.idSlot, {
+        slotTime: slotA.slotTime,
+        slotType: slotB.slotType,
+        teamNumber: slotB.teamNumber,
+        teamName: slotB.teamName,
+        Teams_idTeams: slotB.Teams_idTeams,
+      }),
+    ]);
+    loadSlots();
+  } finally { swapping.value = false; }
+};
+
+// ── Edit slot ──────────────────────────────────────────────────────────────
+const editDialog  = ref(false);
+const editTarget  = ref(null);
+const editForm    = ref({ slotTime: "", slotType: "team", selectedTeam: null });
+const savingEdit  = ref(false);
+
+const openEdit = (slot) => {
+  editTarget.value = slot;
+  editForm.value = {
+    slotTime: slot.slotTime,
+    slotType: slot.slotType,
+    selectedTeam: slot.slotType === "team"
+      ? (teamOptions.value.find(t => t.id === slot.Teams_idTeams) ?? {
+          label: `#${slot.teamNumber}  ${slot.teamName}`,
+          id: slot.Teams_idTeams,
+          number: slot.teamNumber,
+          name: slot.teamName,
+        })
+      : null,
+  };
+  editDialog.value = true;
+};
+
+const saveEdit = async () => {
+  savingEdit.value = true;
+  try {
+    await updateSlot(editTarget.value.idSlot, {
+      slotTime:      editForm.value.slotTime.trim(),
+      slotType:      editForm.value.slotType,
+      teamNumber:    editForm.value.selectedTeam?.number ?? null,
+      teamName:      editForm.value.selectedTeam?.name   ?? null,
+      Teams_idTeams: editForm.value.selectedTeam?.id     ?? null,
+    });
+    editDialog.value = false;
+    loadSlots();
+  } finally { savingEdit.value = false; }
+};
+
+// ── Swap mode ──────────────────────────────────────────────────────────────
+const swapMode  = ref(false);
+const swapFirst = ref(null);
+const swapping  = ref(false);
+
+const toggleSwapMode = () => {
+  swapMode.value  = !swapMode.value;
+  swapFirst.value = null;
+};
+
+const cancelSwap = () => {
+  swapMode.value  = false;
+  swapFirst.value = null;
+};
+
+const onSlotClick = async (slot) => {
+  if (!swapMode.value) return;
+  if (!swapFirst.value) {
+    swapFirst.value = slot;
+    return;
+  }
+  if (swapFirst.value.idSlot === slot.idSlot) {
+    swapFirst.value = null;
+    return;
+  }
+  swapping.value = true;
+  try {
+    const timeA = swapFirst.value.slotTime;
+    const timeB = slot.slotTime;
+    await Promise.all([
+      updateSlot(swapFirst.value.idSlot, {
+        slotTime: timeB,
+        slotType: swapFirst.value.slotType,
+        teamNumber: swapFirst.value.teamNumber,
+        teamName: swapFirst.value.teamName,
+        Teams_idTeams: swapFirst.value.Teams_idTeams,
+      }),
+      updateSlot(slot.idSlot, {
+        slotTime: timeA,
+        slotType: slot.slotType,
+        teamNumber: slot.teamNumber,
+        teamName: slot.teamName,
+        Teams_idTeams: slot.Teams_idTeams,
+      }),
+    ]);
+    loadSlots();
+  } finally {
+    swapping.value  = false;
+    swapFirst.value = null;
+    swapMode.value  = false;
+  }
+};
+
 // ── Day CRUD ───────────────────────────────────────────────────────────────
 const addDayDialog    = ref(false);
 const newDayLabel     = ref("");
@@ -436,21 +723,24 @@ const confirmDeleteDay = async (day) => {
 // ── Room CRUD ──────────────────────────────────────────────────────────────
 const addRoomDialog    = ref(false);
 const newRoomName      = ref("");
+const newRoomJudges    = ref([]);
 const renameRoomDialog = ref(false);
 const renameRoomName   = ref("");
+const renameRoomJudges = ref([]);
 const renameRoomTarget = ref(null);
 
 const createRoom = async () => {
-  await addRoom(newRoomName.value.trim());
-  newRoomName.value = ""; addRoomDialog.value = false;
+  await addRoom(newRoomName.value.trim(), newRoomJudges.value);
+  newRoomName.value = ""; newRoomJudges.value = []; addRoomDialog.value = false;
 };
 const openRenameRoom = (room) => {
   renameRoomTarget.value = room;
   renameRoomName.value   = room.name;
+  renameRoomJudges.value = (room.judges ?? []).map(j => j.idJudges);
   renameRoomDialog.value = true;
 };
 const saveRenameRoom = async () => {
-  await renameRoom(renameRoomTarget.value.idRoom, renameRoomName.value.trim());
+  await renameRoom(renameRoomTarget.value.idRoom, renameRoomName.value.trim(), renameRoomJudges.value);
   renameRoomDialog.value = false;
 };
 const confirmDeleteRoom = async (room) => {
@@ -490,17 +780,52 @@ const downloadPdf = async () => {
   cursor: pointer;
   transition: transform 0.15s ease;
 }
+
+.room-judges-hint {
+  font-size: 0.65rem;
+  opacity: 0.75;
+}
 .selectable-chip:hover { transform: scale(1.04); }
 
-.slot-table :deep(thead th) {
-  font-weight: 700;
-  color: #007FBC !important;
-  border-bottom: 2px solid #007FBC !important;
+.slot-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
 }
+
+.slot-table thead th {
+  font-weight: 700;
+  color: #007FBC;
+  border-bottom: 2px solid #007FBC;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.slot-table tbody tr td {
+  padding: 5px 8px;
+  border-bottom: 1px solid #eeeeee;
+  vertical-align: middle;
+}
+
+.slot-table tbody tr:last-child td { border-bottom: none; }
+.slot-table tbody tr:hover td { background: #fafafa; }
 
 .special-row td {
   background: #f5f5f5;
   font-style: italic;
   color: #666;
 }
+
+.drag-handle {
+  cursor: grab;
+  opacity: 0.4;
+  transition: opacity 0.15s;
+}
+.drag-handle:hover { opacity: 1; }
+
+.drag-ghost { opacity: 0.4; background: #e3f2fd; }
+
+.swap-row { cursor: pointer; }
+.swap-row:hover td { background: #e3f2fd !important; }
+.swap-selected td { background: #bbdefb !important; font-weight: bold; }
 </style>
