@@ -48,8 +48,9 @@ export function useAwards() {
 
         // Group by award name
         if (!grouped[item.awardName]) {
-          grouped[item.awardName] = { name: item.awardName, teams: [] };
+          grouped[item.awardName] = { name: item.awardName, teams: [], locked: false };
         }
+        grouped[item.awardName].locked = !!item.locked;
         grouped[item.awardName].teams.push(item);
       });
 
