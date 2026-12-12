@@ -261,6 +261,7 @@
     "winnersCount": "winners",
     "pendingCount": "pending",
     "acceptedCount": "accepted",
+    "exportPdf": "Export PDF",
     "writeScript": "Write Script",
     "submit": "Submit",
     "edit": "Edit",

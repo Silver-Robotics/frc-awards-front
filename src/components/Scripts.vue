@@ -15,17 +15,29 @@
       :body="$t('scripts.description')"
     />
 
-    <!-- Summary chips -->
-    <div v-if="!loading" class="d-flex flex-wrap mb-5" style="gap:8px">
-      <v-chip size="small" color="primary" variant="tonal" prepend-icon="mdi-trophy-outline">
-        {{ winners.length }} {{ $t('scripts.winnersCount') }}
-      </v-chip>
-      <v-chip size="small" color="warning" variant="tonal" prepend-icon="mdi-clock-outline">
-        {{ pendingCount }} {{ $t('scripts.pendingCount') }}
-      </v-chip>
-      <v-chip size="small" color="success" variant="tonal" prepend-icon="mdi-check-circle-outline">
-        {{ acceptedCount }} {{ $t('scripts.acceptedCount') }}
-      </v-chip>
+    <!-- Toolbar: summary chips + PDF export -->
+    <div v-if="!loading" class="d-flex flex-wrap align-center justify-space-between mb-5" style="gap:8px; row-gap:8px">
+      <div class="d-flex flex-wrap" style="gap:8px">
+        <v-chip size="small" color="primary" variant="tonal" prepend-icon="mdi-trophy-outline">
+          {{ winners.length }} {{ $t('scripts.winnersCount') }}
+        </v-chip>
+        <v-chip size="small" color="warning" variant="tonal" prepend-icon="mdi-clock-outline">
+          {{ pendingCount }} {{ $t('scripts.pendingCount') }}
+        </v-chip>
+        <v-chip size="small" color="success" variant="tonal" prepend-icon="mdi-check-circle-outline">
+          {{ acceptedCount }} {{ $t('scripts.acceptedCount') }}
+        </v-chip>
+      </div>
+      <v-btn
+        size="small"
+        variant="tonal"
+        color="error"
+        prepend-icon="mdi-file-pdf-box"
+        :loading="pdfLoading"
+        @click="exportPdf"
+      >
+        {{ $t('scripts.exportPdf') }}
+      </v-btn>
     </div>
 
     <!-- Loading -->
@@ -672,6 +684,7 @@ import { useAwards } from "@/composables/useAwards";
 import { useScripts } from "@/composables/useScripts";
 import { useTeams } from "@/composables/useTeams";
 import { useEventStore } from "@/stores/eventStore";
+import { useScriptsPdf } from "@/composables/useScriptsPdf";
 import { MCI_AWARDS } from "@/constants/awards";
 import CardTitlePage from "./CardTitlePage.vue";
 
@@ -890,6 +903,25 @@ const copyScript = async (awardName, text) => {
     copiedAward.value = awardName;
     setTimeout(() => { copiedAward.value = null; }, 2000);
   } catch { /* clipboard denied */ }
+};
+
+// ── PDF export ────────────────────────────────────────────────────────────────
+const { generate: generatePdf } = useScriptsPdf();
+const pdfLoading = ref(false);
+
+const exportPdf = () => {
+  pdfLoading.value = true;
+  try {
+    generatePdf({
+      specialScript: isFTC.value ? inspireScript.value : impactScript.value,
+      specialName:   isFTC.value ? "Inspire Award" : "Impact Award",
+      winners:       winners.value,
+      scriptByAward: scriptByAward.value,
+      isFTC:         isFTC.value,
+    });
+  } finally {
+    pdfLoading.value = false;
+  }
 };
 
 // ── Style helpers ─────────────────────────────────────────────────────────────

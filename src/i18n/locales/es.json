@@ -259,6 +259,7 @@
     "description": "Scripts para la ceremonia de premiación — escriba, revise y copie los textos finales.",
     "noWinners": "Aún no hay ganadores definitivos. Un premio debe tener exactamente un equipo nominado para aparecer aquí.",
     "winnersCount": "ganadores",
+    "exportPdf": "Exportar PDF",
     "pendingCount": "pendientes",
     "acceptedCount": "aceptados",
     "writeScript": "Escribir Script",
