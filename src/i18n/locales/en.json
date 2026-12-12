@@ -286,6 +286,17 @@
       "declareWinner": "Declare Winner",
       "confirmWinner": "Confirm",
       "noScriptYet": "Winner declared — awaiting script submission."
+    },
+    "inspire": {
+      "name": "Inspire Award",
+      "badge": "INSPIRE",
+      "notAnnounced": "Winner not yet announced.",
+      "declareHint": "Enter the winning team to make the award visible to all judges. Only eligible teams (AE + MCI + Think) are shown.",
+      "selectTeam": "Select winning team",
+      "scriptOptional": "Script (optional — judges can submit later)",
+      "declareWinner": "Declare Winner",
+      "confirmWinner": "Confirm",
+      "noScriptYet": "Winner declared — awaiting script submission."
     }
   },
   "api": {

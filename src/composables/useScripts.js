@@ -37,7 +37,8 @@ export function useScripts() {
     return map;
   });
 
-  const impactScript = computed(() => scriptByAward.value.get("Impact Award") ?? null);
+  const impactScript   = computed(() => scriptByAward.value.get("Impact Award")  ?? null);
+  const inspireScript  = computed(() => scriptByAward.value.get("Inspire Award") ?? null);
 
   watch(
     () => eventStore.selectedEvent,
@@ -89,5 +90,5 @@ export function useScripts() {
     await load();
   };
 
-  return { scripts, scriptByAward, impactScript, loading, load, submit, resubmit, updateWinner, accept, reject };
+  return { scripts, scriptByAward, impactScript, inspireScript, loading, load, submit, resubmit, updateWinner, accept, reject };
 }
