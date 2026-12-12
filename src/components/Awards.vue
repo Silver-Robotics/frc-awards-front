@@ -56,7 +56,24 @@
           <v-card :elevation="isHover ? 12 : 4" class="award-card">
             <v-card-title class="card-title">
               {{ award.name }}
-              <v-icon icon="mdi-information-outline" size="small" @click="displayAward(award)" />
+              <div class="d-flex align-center" style="gap:4px">
+                <!-- Admin: clickable lock toggle (FTC only) -->
+                <v-icon
+                  v-if="isAdmin && isFTC"
+                  :icon="award.locked ? 'mdi-lock' : 'mdi-lock-open-outline'"
+                  :color="award.locked ? 'error' : 'grey'"
+                  size="small"
+                  @click.stop="toggleLock(award)"
+                />
+                <!-- Judge: static lock indicator when locked (FTC only) -->
+                <v-icon
+                  v-else-if="!isAdmin && isFTC && award.locked"
+                  icon="mdi-lock"
+                  color="error"
+                  size="small"
+                />
+                <v-icon icon="mdi-information-outline" size="small" @click="displayAward(award)" />
+              </div>
             </v-card-title>
 
             <!-- Blur wrapper — nominations hidden when visibility is OFF -->
@@ -69,6 +86,7 @@
                 item-key="Teams_idTeams"
                 tag="v-list"
                 handle=".drag-handle"
+                :disabled="award.locked"
                 @end="onDragEnd($event, award)"
               >
                 <template #item="{ element: team }">
@@ -77,7 +95,7 @@
                     :class="[team.awarded ? 'winner' : team.nominated ? 'tile' : 'alreadyAwarded', positionClass(team)]"
                   >
                     <v-list-item-title>
-                      <v-icon icon="mdi-drag" size="small" class="mr-2 drag-handle" />
+                      <v-icon v-if="!award.locked" icon="mdi-drag" size="small" class="mr-2 drag-handle" />
                       <b>{{ team.teamName }} - {{ team.teamNumber }}</b>
                     </v-list-item-title>
                     <v-list-item-subtitle
@@ -445,6 +463,7 @@ const saveEdit = async () => {
 
 // ── Existing actions ──────────────────────────────────────────────────────────
 const onDragEnd = async (_event, awardTeams) => {
+  if (awardTeams.locked) return;
   const payload = awardTeams.teams.map((team, index) => ({
     id: team.idAwards,
     order: index,
@@ -453,6 +472,20 @@ const onDragEnd = async (_event, awardTeams) => {
     method: "PUT",
     body: JSON.stringify({ awards: payload }),
   });
+};
+
+const toggleLock = async (award) => {
+  const newLocked = !award.locked;
+  award.locked = newLocked; // optimistic update
+  try {
+    await apiRequest("awards/lock", {
+      method: "PUT",
+      headers: { eventCode: eventStore.selectedEvent.value },
+      body: JSON.stringify({ awardName: award.name, locked: newLocked }),
+    });
+  } catch {
+    award.locked = !newLocked; // revert on error
+  }
 };
 
 const toggleNomination = async (team, award) => {
