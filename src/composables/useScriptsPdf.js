@@ -6,14 +6,8 @@ const BLUE       = [0, 127, 188];
 const YELLOW     = [247, 227, 38];
 const PURPLE     = [92, 45, 145];
 const GOLD       = [184, 134, 11];
-const DARK       = [30, 30, 30];
-const MUTED      = [120, 120, 120];
-const PENDING_BG = [255, 243, 224];
-const ACCEPT_BG  = [232, 245, 233];
-const REJECT_BG  = [255, 235, 238];
-const PENDING_AC = [230, 160, 0];
-const ACCEPT_AC  = [56, 142, 60];
-const REJECT_AC  = [211, 47, 47];
+const DARK  = [30, 30, 30];
+const MUTED = [120, 120, 120];
 
 // ── Page constants ────────────────────────────────────────────────────────────
 const PW     = 210;
@@ -97,20 +91,6 @@ export function useScriptsPdf() {
       return doc.splitTextToSize(text || "", maxWidth);
     };
 
-    // ── Status pill ───────────────────────────────────────────────────────────
-    const drawStatus = (status, x, yPos) => {
-      const labels = { accepted: "ACCEPTED", rejected: "SENT BACK", pending: "PENDING" };
-      const bg     = status === "accepted" ? ACCEPT_BG : status === "rejected" ? REJECT_BG : PENDING_BG;
-      const ac     = status === "accepted" ? ACCEPT_AC : status === "rejected" ? REJECT_AC : PENDING_AC;
-      const label  = labels[status] ?? status.toUpperCase();
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6.5);
-      const tw = doc.getTextWidth(label);
-      doc.setFillColor(...bg);
-      doc.roundedRect(x, yPos - 3.5, tw + 5, 5, 1, 1, "F");
-      doc.setTextColor(...ac);
-      doc.text(label, x + 2.5, yPos);
-    };
 
     // ── Draw one award block (special: Impact / Inspire) ─────────────────────
     const drawSpecialBlock = (script, accentColor, badgeLabel) => {
@@ -144,16 +124,6 @@ export function useScriptsPdf() {
       y += 16;
 
       if (!script) return;
-
-      // Submitter + status row
-      need(10);
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(...MUTED);
-      const submitter = script.submittedBy ? `Submitted by ${script.submittedBy}` : "";
-      doc.text(submitter, MARGIN + 2, y + 4);
-      if (script.status) drawStatus(script.status, MARGIN + 2 + (submitter ? doc.getTextWidth(submitter) + 6 : 0), y + 4);
-      y += 8;
 
       // Script text
       if (script.scriptText) {
@@ -213,16 +183,6 @@ export function useScriptsPdf() {
         doc.text("No script submitted yet.", MARGIN + 2, y + 5);
         y += 10;
       } else {
-        // Status + submitter
-        need(10);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(...MUTED);
-        const submitter = script.submittedBy ? `Submitted by ${script.submittedBy}` : "";
-        doc.text(submitter, MARGIN + 2, y + 4);
-        if (script.status) drawStatus(script.status, MARGIN + 2 + (submitter ? doc.getTextWidth(submitter) + 6 : 0), y + 4);
-        y += 8;
-
         // Script text
         if (script.scriptText) {
           const lines = wrapLines(script.scriptText, W - 4, 9);
