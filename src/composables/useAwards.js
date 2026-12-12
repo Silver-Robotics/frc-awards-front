@@ -9,15 +9,17 @@ import { useSocket } from "@/composables/useSocket";
  */
 export function useAwards() {
   const groupedAwards = ref([]);
-  const loading = ref(false);
+  const loading    = ref(false);
+  const refreshing = ref(false);
   const error = ref(null);
 
   const api = useApi();
   const eventStore = useEventStore();
 
-  const loadAwards = async () => {
+  const loadAwards = async (silent = false) => {
     if (!eventStore.selectedEvent?.value) return;
-    loading.value = true;
+    if (silent) refreshing.value = true;
+    else        loading.value = true;
     error.value = null;
     try {
       const result = await api.apiRequest("awards", {
@@ -68,7 +70,8 @@ export function useAwards() {
     } catch (err) {
       error.value = err.message;
     } finally {
-      loading.value = false;
+      loading.value    = false;
+      refreshing.value = false;
     }
   };
 
@@ -80,10 +83,11 @@ export function useAwards() {
     { immediate: true }
   );
 
-  // Real-time: reload whenever another user changes nominations
+  // Real-time: silent reload so the UI doesn't flash
   const socket = useSocket();
-  socket.on("awards:changed", loadAwards);
-  onScopeDispose(() => socket.off("awards:changed", loadAwards));
+  const silentReload = () => loadAwards(true);
+  socket.on("awards:changed", silentReload);
+  onScopeDispose(() => socket.off("awards:changed", silentReload));
 
-  return { groupedAwards, loading, error, refresh: loadAwards };
+  return { groupedAwards, loading, refreshing, error, refresh: loadAwards };
 }

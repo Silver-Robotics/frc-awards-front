@@ -1,5 +1,13 @@
 <template>
   <v-container fluid>
+    <!-- Background refresh indicator -->
+    <v-progress-linear
+      v-if="refreshing"
+      indeterminate
+      color="primary"
+      height="2"
+      class="refresh-bar"
+    />
 
     <CardTitlePage
       :titulo="$t('scripts.title')"
@@ -675,11 +683,12 @@ const isAdmin = computed(() =>
 const eventStore = useEventStore();
 const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
-const { groupedAwards, loading: awardsLoading } = useAwards();
-const { scriptByAward, impactScript, inspireScript, loading: scriptsLoading, submit, resubmit, updateWinner, accept, reject } = useScripts();
+const { groupedAwards, loading: awardsLoading, refreshing: awardsRefreshing } = useAwards();
+const { scriptByAward, impactScript, inspireScript, loading: scriptsLoading, refreshing: scriptsRefreshing, submit, resubmit, updateWinner, accept, reject } = useScripts();
 const { teams, loading: teamsLoading } = useTeams();
 
-const loading = computed(() => awardsLoading.value || scriptsLoading.value);
+const loading    = computed(() => awardsLoading.value || scriptsLoading.value);
+const refreshing = computed(() => awardsRefreshing.value || scriptsRefreshing.value);
 
 // ── Winners ───────────────────────────────────────────────────────────────────
 // FTC: winner is the team with awarded=true in any group
@@ -920,6 +929,13 @@ const statusIcon = (status) => {
 
 /* ── Inspire Award card extra accent ───────────────────────────────────────── */
 .inspire-card.border-none { border-left-color: #5C2D91; }
+
+.refresh-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: -16px -16px 12px;
+}
 
 /* ── Script text display ───────────────────────────────────────────────────── */
 .script-display {

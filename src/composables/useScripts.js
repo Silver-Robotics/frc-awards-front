@@ -10,14 +10,16 @@ import { useSocket } from "@/composables/useSocket";
  *                  submittedBy, createdAt, updatedAt
  */
 export function useScripts() {
-  const scripts = ref([]);
-  const loading = ref(false);
-  const api     = useApi();
+  const scripts    = ref([]);
+  const loading    = ref(false);
+  const refreshing = ref(false);
+  const api        = useApi();
   const eventStore = useEventStore();
 
-  const load = async () => {
+  const load = async (silent = false) => {
     if (!eventStore.selectedEvent?.value) return;
-    loading.value = true;
+    if (silent) refreshing.value = true;
+    else        loading.value = true;
     try {
       scripts.value = await api.apiRequest("scripts", {
         method: "GET",
@@ -26,7 +28,8 @@ export function useScripts() {
     } catch {
       scripts.value = [];
     } finally {
-      loading.value = false;
+      loading.value    = false;
+      refreshing.value = false;
     }
   };
 
@@ -48,10 +51,11 @@ export function useScripts() {
     { immediate: true }
   );
 
-  // Real-time: reload whenever an admin accepts/rejects or a judge submits
+  // Real-time: silent reload so the UI doesn't flash
   const socket = useSocket();
-  socket.on("scripts:changed", load);
-  onScopeDispose(() => socket.off("scripts:changed", load));
+  const silentReload = () => load(true);
+  socket.on("scripts:changed", silentReload);
+  onScopeDispose(() => socket.off("scripts:changed", silentReload));
 
   const eventHeaders = () => ({ eventCode: eventStore.selectedEvent?.value });
 
@@ -90,5 +94,5 @@ export function useScripts() {
     await load();
   };
 
-  return { scripts, scriptByAward, impactScript, inspireScript, loading, load, submit, resubmit, updateWinner, accept, reject };
+  return { scripts, scriptByAward, impactScript, inspireScript, loading, refreshing, load, submit, resubmit, updateWinner, accept, reject };
 }

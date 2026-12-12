@@ -1,5 +1,14 @@
 <template>
   <v-container fluid>
+    <!-- Background refresh indicator -->
+    <v-progress-linear
+      v-if="refreshing"
+      indeterminate
+      color="primary"
+      height="2"
+      class="refresh-bar"
+    />
+
     <!-- ── Admin controls (admin-only) ──────────────────────────────────── -->
     <div v-if="isAdmin && !loading" class="d-flex justify-end mb-3" style="gap:8px">
       <v-btn
@@ -392,7 +401,7 @@ const infoCriteria = computed(() => {
 
 const editForm = reactive({ awardName: "", motive: "" });
 
-const { groupedAwards, loading, refresh: reloadAwards } = useAwards();
+const { groupedAwards, loading, refreshing, refresh: reloadAwards } = useAwards();
 
 // ── Award list for the edit selector ─────────────────────────────────────────
 const FTC_AWARDS = [
@@ -614,5 +623,12 @@ const deleteAward = async (team, award) => {
 .criteria-text {
   line-height: 1.45;
   color: rgba(0, 0, 0, 0.78);
+}
+
+.refresh-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin: -16px -16px 12px;
 }
 </style>
