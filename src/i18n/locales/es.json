@@ -286,6 +286,17 @@
       "declareWinner": "Declarar Ganador",
       "confirmWinner": "Confirmar",
       "noScriptYet": "Ganador declarado — a la espera del script."
+    },
+    "inspire": {
+      "name": "Inspire Award",
+      "badge": "INSPIRE",
+      "notAnnounced": "Ganador aún no anunciado.",
+      "declareHint": "Ingrese el equipo ganador para que el premio sea visible a todos los jueces. Solo se muestran equipos elegibles (AE + MCI + Think).",
+      "selectTeam": "Seleccionar equipo ganador",
+      "scriptOptional": "Script (opcional — los jueces pueden enviarlo después)",
+      "declareWinner": "Declarar Ganador",
+      "confirmWinner": "Confirmar",
+      "noScriptYet": "Ganador declarado — a la espera del script."
     }
   },
   "api": {

@@ -30,9 +30,9 @@
     <template v-else>
 
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <!-- IMPACT AWARD — always visible, outside the nominations system     -->
+      <!-- IMPACT AWARD — FRC only, outside the nominations system           -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <v-card elevation="3" class="script-card mb-6 impact-card" :class="cardBorderClass('Impact Award')">
+      <v-card v-if="!isFTC" elevation="3" class="script-card mb-6 impact-card" :class="cardBorderClass('Impact Award')">
 
         <!-- Header -->
         <v-card-title class="pb-1 pt-3 px-4 d-flex align-center" style="gap:8px; flex-wrap:wrap">
@@ -273,6 +273,205 @@
       </v-card>
 
       <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- INSPIRE AWARD — FTC only, outside the nominations system          -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <v-card v-if="isFTC" elevation="3" class="script-card mb-6 inspire-card" :class="cardBorderClass('Inspire Award')">
+
+        <!-- Header -->
+        <v-card-title class="pb-1 pt-3 px-4 d-flex align-center" style="gap:8px; flex-wrap:wrap">
+          <v-chip size="x-small" color="#5C2D91" variant="flat" label style="color:#fff">
+            {{ $t('scripts.inspire.badge') }}
+          </v-chip>
+          <v-icon icon="mdi-star-circle" color="#5C2D91" size="18" />
+          <span class="text-subtitle-1 font-weight-bold">{{ $t('scripts.inspire.name') }}</span>
+        </v-card-title>
+
+        <!-- Winner subtitle (once declared) -->
+        <template v-if="inspireScript">
+          <div v-if="editingInspireWinner" class="px-4 pb-3 pt-1 d-flex align-center flex-wrap" style="gap:8px">
+            <v-autocomplete
+              v-model="inspireWinnerTeam"
+              :items="inspireTeamOptions"
+              :item-title="t => `#${t.value} — ${t.text}`"
+              :item-value="t => t"
+              :loading="teamsLoading"
+              :label="$t('scripts.inspire.selectTeam')"
+              variant="outlined"
+              density="compact"
+              clearable
+              return-object
+              hide-details
+              style="min-width:220px; flex:1"
+            />
+            <v-btn
+              size="small" variant="flat" color="#5C2D91"
+              :loading="savingInspireWinner"
+              :disabled="!inspireWinnerTeam"
+              style="color:#fff"
+              @click="handleInspireUpdateWinner"
+            >{{ $t('scripts.inspire.confirmWinner') }}</v-btn>
+            <v-btn size="small" variant="text" @click="editingInspireWinner = false; inspireWinnerTeam = null">
+              {{ $t('scripts.cancel') }}
+            </v-btn>
+          </div>
+          <v-card-subtitle v-else class="px-4 pb-2 d-flex align-center" style="gap:6px">
+            <strong>#{{ inspireScript.teamNumber }}</strong>
+            <span class="text-medium-emphasis">{{ inspireScript.teamName }}</span>
+            <v-btn
+              v-if="isAdmin"
+              size="x-small" variant="text" icon="mdi-pencil-outline"
+              density="compact"
+              style="margin-left:2px"
+              @click="editingInspireWinner = true"
+            />
+          </v-card-subtitle>
+        </template>
+
+        <v-divider />
+
+        <v-card-text class="px-4 pt-3 pb-4">
+
+          <!-- No winner declared yet -->
+          <template v-if="!inspireScript">
+
+            <div v-if="!isAdmin" class="d-flex align-center justify-center py-5" style="gap:8px">
+              <v-icon icon="mdi-lock-outline" color="#5C2D91" size="20" />
+              <span class="text-medium-emphasis text-body-2">{{ $t('scripts.inspire.notAnnounced') }}</span>
+            </div>
+
+            <div v-else>
+              <p class="text-caption text-medium-emphasis mb-3">{{ $t('scripts.inspire.declareHint') }}</p>
+              <v-row dense>
+                <v-col cols="12">
+                  <v-autocomplete
+                    v-model="inspireForm.selectedTeam"
+                    :items="inspireTeamOptions"
+                    :item-title="t => `#${t.value} — ${t.text}`"
+                    :item-value="t => t"
+                    :label="$t('scripts.inspire.selectTeam')"
+                    :loading="teamsLoading"
+                    variant="outlined"
+                    density="compact"
+                    clearable
+                    return-object
+                  />
+                </v-col>
+                <v-col cols="12">
+                  <v-textarea
+                    v-model="inspireForm.scriptText"
+                    :label="$t('scripts.inspire.scriptOptional')"
+                    variant="outlined"
+                    density="comfortable"
+                    rows="4"
+                    auto-grow
+                    class="script-textarea"
+                  />
+                </v-col>
+              </v-row>
+              <v-btn
+                color="#5C2D91"
+                variant="flat"
+                size="small"
+                prepend-icon="mdi-star-circle"
+                style="color:#fff"
+                :loading="savingInspire"
+                :disabled="!inspireForm.selectedTeam"
+                @click="handleInspireDeclare"
+              >
+                {{ $t('scripts.inspire.declareWinner') }}
+              </v-btn>
+            </div>
+          </template>
+
+          <!-- Winner declared, no script yet -->
+          <template v-else-if="!inspireScript.scriptText && !isEditing('Inspire Award')">
+            <div class="d-flex align-center justify-center py-4" style="gap:8px">
+              <v-icon icon="mdi-file-edit-outline" color="#5C2D91" size="18" />
+              <span class="text-body-2 text-medium-emphasis">{{ $t('scripts.inspire.noScriptYet') }}</span>
+            </div>
+            <div class="d-flex justify-center">
+              <v-btn prepend-icon="mdi-pencil-plus-outline" variant="tonal" color="#5C2D91" size="small" @click="openEditor('Inspire Award')">
+                {{ $t('scripts.writeScript') }}
+              </v-btn>
+            </div>
+          </template>
+
+          <!-- Inline editor -->
+          <template v-else-if="isEditing('Inspire Award')">
+            <v-textarea
+              v-model="editingDraft['Inspire Award']"
+              :placeholder="$t('scripts.placeholder')"
+              rows="6"
+              auto-grow
+              variant="outlined"
+              density="comfortable"
+              class="script-textarea mb-3"
+            />
+            <div class="d-flex" style="gap:8px">
+              <v-btn
+                color="primary" size="small" variant="flat"
+                :loading="saving['Inspire Award']"
+                :disabled="!editingDraft['Inspire Award']?.trim()"
+                @click="handleInspireSubmitScript"
+              >{{ $t('scripts.submit') }}</v-btn>
+              <v-btn size="small" variant="text" @click="closeEditor('Inspire Award')">{{ $t('scripts.cancel') }}</v-btn>
+            </div>
+          </template>
+
+          <!-- Script display -->
+          <template v-else>
+            <div class="d-flex align-center flex-wrap mb-3" style="gap:8px">
+              <v-chip
+                size="small"
+                :color="statusColor(inspireScript.status)"
+                variant="flat"
+                :prepend-icon="statusIcon(inspireScript.status)"
+                style="color:#fff"
+              >{{ $t(`scripts.status.${inspireScript.status}`) }}</v-chip>
+              <span v-if="inspireScript.submittedBy" class="text-caption text-medium-emphasis">
+                {{ $t('scripts.by') }} {{ inspireScript.submittedBy }}
+              </span>
+            </div>
+
+            <div class="script-display mb-4">{{ inspireScript.scriptText }}</div>
+
+            <div class="d-flex flex-wrap" style="gap:8px">
+              <v-btn
+                v-if="inspireScript.status === 'accepted'"
+                size="small" variant="tonal"
+                :color="copiedAward === 'Inspire Award' ? 'success' : '#5C2D91'"
+                :prepend-icon="copiedAward === 'Inspire Award' ? 'mdi-check' : 'mdi-content-copy'"
+                @click="copyScript('Inspire Award', inspireScript.scriptText)"
+              >{{ copiedAward === 'Inspire Award' ? $t('scripts.copied') : $t('scripts.copy') }}</v-btn>
+
+              <template v-if="isAdmin && inspireScript.status === 'accepted'">
+                <v-btn size="small" variant="tonal" color="warning" prepend-icon="mdi-pencil-outline"
+                  @click="openEditor('Inspire Award', inspireScript.scriptText)">{{ $t('scripts.edit') }}</v-btn>
+                <v-btn size="small" variant="tonal" color="error" prepend-icon="mdi-arrow-u-left-top"
+                  :loading="saving['Inspire Award_reject']"
+                  @click="handleReject('Inspire Award')">{{ $t('scripts.sendBack') }}</v-btn>
+              </template>
+
+              <v-btn
+                v-if="inspireScript.status === 'rejected'"
+                size="small" variant="tonal" color="warning" prepend-icon="mdi-pencil-outline"
+                @click="openEditor('Inspire Award', inspireScript.scriptText)">{{ $t('scripts.edit') }}</v-btn>
+
+              <template v-if="isAdmin && inspireScript.status === 'pending'">
+                <v-btn size="small" variant="flat" color="success" prepend-icon="mdi-check-circle-outline"
+                  :loading="saving['Inspire Award_accept']"
+                  @click="handleAccept('Inspire Award')">{{ $t('scripts.accept') }}</v-btn>
+                <v-btn size="small" variant="flat" color="error" prepend-icon="mdi-arrow-u-left-top"
+                  :loading="saving['Inspire Award_reject']"
+                  @click="handleReject('Inspire Award')">{{ $t('scripts.sendBack') }}</v-btn>
+              </template>
+            </div>
+          </template>
+
+        </v-card-text>
+      </v-card>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
       <!-- NOMINATION-BASED WINNERS                                          -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
 
@@ -304,6 +503,7 @@
             <!-- Award header -->
             <v-card-title class="pb-1 pt-3 px-4 d-flex align-center" style="gap:8px; flex-wrap:wrap">
               <v-chip
+                v-if="!isFTC"
                 size="x-small"
                 :color="isMci(winner.awardName) ? 'primary' : 'teal'"
                 variant="flat"
@@ -463,6 +663,7 @@ import { useAuth0 } from "@auth0/auth0-vue";
 import { useAwards } from "@/composables/useAwards";
 import { useScripts } from "@/composables/useScripts";
 import { useTeams } from "@/composables/useTeams";
+import { useEventStore } from "@/stores/eventStore";
 import { MCI_AWARDS } from "@/constants/awards";
 import CardTitlePage from "./CardTitlePage.vue";
 
@@ -471,23 +672,36 @@ const isAdmin = computed(() =>
   (user.value?.["https://myapp.example.com/roles"] ?? []).includes("admin")
 );
 
+const eventStore = useEventStore();
+const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
+
 const { groupedAwards, loading: awardsLoading } = useAwards();
-const { scriptByAward, impactScript, loading: scriptsLoading, submit, resubmit, updateWinner, accept, reject } = useScripts();
+const { scriptByAward, impactScript, inspireScript, loading: scriptsLoading, submit, resubmit, updateWinner, accept, reject } = useScripts();
 const { teams, loading: teamsLoading } = useTeams();
 
 const loading = computed(() => awardsLoading.value || scriptsLoading.value);
 
-// ── Winners: awards with exactly one nominated team ───────────────────────────
-const winners = computed(() =>
-  groupedAwards.value
+// ── Winners ───────────────────────────────────────────────────────────────────
+// FTC: winner is the team with awarded=true in any group
+// FRC: winner is the single nominated team in a group
+const winners = computed(() => {
+  if (isFTC.value) {
+    return groupedAwards.value
+      .map((award) => {
+        const winner = award.teams.find((t) => t.awarded);
+        return winner ? { awardName: award.name, team: winner } : null;
+      })
+      .filter(Boolean);
+  }
+  return groupedAwards.value
     .map((award) => {
       const nominated = award.teams.filter((t) => t.nominated);
       return nominated.length === 1
         ? { awardName: award.name, team: nominated[0] }
         : null;
     })
-    .filter(Boolean)
-);
+    .filter(Boolean);
+});
 
 // ── Summary counts (include Impact Award when it has a script) ────────────────
 const pendingCount = computed(() => {
@@ -508,6 +722,15 @@ const saving       = reactive({});
 const isEditing   = (awardName) => awardName in editingDraft;
 const openEditor  = (awardName, initial = "") => { editingDraft[awardName] = initial; };
 const closeEditor = (awardName) => { delete editingDraft[awardName]; };
+
+// ── Inspire Award: eligible teams (AE + MCI + Think) ─────────────────────────
+const inspireEligibleTeams = computed(() =>
+  (groupedAwards.value.find(a => a.name === "Inspire Award")?.teams ?? [])
+    .map(t => ({ value: t.teamNumber, text: t.teamName }))
+);
+const inspireTeamOptions = computed(() =>
+  inspireEligibleTeams.value.length ? inspireEligibleTeams.value : teams.value
+);
 
 // ── Impact Award: declare winner form ─────────────────────────────────────────
 const impactForm         = reactive({ selectedTeam: null, scriptText: "" });
@@ -546,6 +769,58 @@ const handleImpactUpdateWinner = async () => {
     impactWinnerTeam.value    = null;
   } finally {
     savingImpactWinner.value = false;
+  }
+};
+
+// ── Inspire Award: declare winner form ───────────────────────────────────────
+const inspireForm          = reactive({ selectedTeam: null, scriptText: "" });
+const savingInspire        = ref(false);
+const editingInspireWinner = ref(false);
+const inspireWinnerTeam    = ref(null);
+const savingInspireWinner  = ref(false);
+
+const handleInspireDeclare = async () => {
+  if (!inspireForm.selectedTeam) return;
+  savingInspire.value = true;
+  try {
+    await submit(
+      "Inspire Award",
+      String(inspireForm.selectedTeam.value),
+      inspireForm.selectedTeam.text,
+      inspireForm.scriptText.trim()
+    );
+    inspireForm.selectedTeam = null;
+    inspireForm.scriptText   = "";
+  } finally {
+    savingInspire.value = false;
+  }
+};
+
+const handleInspireUpdateWinner = async () => {
+  if (!inspireWinnerTeam.value || !inspireScript.value) return;
+  savingInspireWinner.value = true;
+  try {
+    await updateWinner(
+      inspireScript.value.idScripts,
+      String(inspireWinnerTeam.value.value),
+      inspireWinnerTeam.value.text
+    );
+    editingInspireWinner.value = false;
+    inspireWinnerTeam.value    = null;
+  } finally {
+    savingInspireWinner.value = false;
+  }
+};
+
+const handleInspireSubmitScript = async () => {
+  const text = editingDraft["Inspire Award"]?.trim();
+  if (!text || !inspireScript.value) return;
+  saving["Inspire Award"] = true;
+  try {
+    await resubmit(inspireScript.value.idScripts, text);
+    closeEditor("Inspire Award");
+  } finally {
+    saving["Inspire Award"] = false;
   }
 };
 
@@ -642,6 +917,9 @@ const statusIcon = (status) => {
 
 /* ── Impact Award card extra accent ────────────────────────────────────────── */
 .impact-card.border-none { border-left-color: #B8860B; }
+
+/* ── Inspire Award card extra accent ───────────────────────────────────────── */
+.inspire-card.border-none { border-left-color: #5C2D91; }
 
 /* ── Script text display ───────────────────────────────────────────────────── */
 .script-display {
