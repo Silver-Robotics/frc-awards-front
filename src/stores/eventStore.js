@@ -19,10 +19,9 @@ export const useEventStore = defineStore("eventStore", () => {
     availableEvents.value = events;
   };
 
-  const setSelectedEvent = (eventCode) => {
-    const event = availableEvents.value.find((e) => e.value === eventCode);
-    selectedEvent.value = eventCode;
-    selectedProgram.value = event?.program || null;
+  const setSelectedEvent = (val) => {
+    selectedEvent.value = val;
+    selectedProgram.value = val?.program || null;
   };
 
   const setSelectedYear = (year) => {
