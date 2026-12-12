@@ -1,6 +1,64 @@
 <template>
   <div>
 
+    <!-- ══════════════════════════════════════════════════════════════════════
+         FTC — simple nominated-teams list
+    ═══════════════════════════════════════════════════════════════════════ -->
+    <template v-if="isFtc">
+      <v-skeleton-loader v-if="loadingAwards" type="table-row@6" class="mb-4" />
+
+      <v-alert
+        v-else-if="ftcRows.length === 0"
+        type="info"
+        variant="tonal"
+        icon="mdi-information-outline"
+        class="mb-4"
+      >
+        {{ $t('dashboard.day2.ftcNoNominations') }}
+      </v-alert>
+
+      <v-card v-else elevation="2">
+        <v-card-title class="d-flex align-center py-2 px-4" style="font-size: 1rem">
+          <v-icon start icon="mdi-trophy-outline" class="mr-2" />
+          {{ $t('dashboard.day2.ftcNominations') }}
+          <v-chip size="small" variant="tonal" color="primary" class="ml-3">
+            {{ ftcRows.length }}
+          </v-chip>
+        </v-card-title>
+
+        <v-table density="compact">
+          <thead>
+            <tr>
+              <th style="width: 10%">#</th>
+              <th style="width: 35%">{{ $t('dashboard.day2.ftcTeam') }}</th>
+              <th style="width: 55%">{{ $t('dashboard.day2.ftcAward') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in ftcRows" :key="row.Teams_idTeams + row.awardName">
+              <td class="text-mono font-weight-bold">{{ row.teamNumber }}</td>
+              <td>{{ row.teamName }}</td>
+              <td>
+                <v-chip
+                  size="small"
+                  variant="tonal"
+                  :color="ftcAwardColor(row.awardName)"
+                  label
+                >
+                  {{ row.awardName }}
+                </v-chip>
+              </td>
+            </tr>
+          </tbody>
+        </v-table>
+      </v-card>
+    </template>
+
+    <!-- ══════════════════════════════════════════════════════════════════════
+         FRC — existing MCI / TA matrix
+    ═══════════════════════════════════════════════════════════════════════ -->
+    <template v-else>
+
     <!-- ── Loading skeleton ──────────────────────────────────────────────── -->
     <template v-if="loadingPairs || loadingGroups">
       <v-skeleton-loader type="card" class="mb-4" />
@@ -219,6 +277,7 @@
       </v-table>
     </v-card>
 
+    </template> <!-- end FRC v-else -->
   </div>
 </template>
 
@@ -228,10 +287,37 @@ import { useAwardGroups } from "@/composables/useAwardGroups";
 import { useAwards } from "@/composables/useAwards";
 import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
 import { usePairs } from "@/composables/usePairs";
+import { useEventStore } from "@/stores/eventStore";
+
+const eventStore = useEventStore();
+const isFtc = computed(() => eventStore.selectedProgram === "ftc");
 
 const { pairs, loading: loadingPairs }               = usePairs();
 const { getGroup, setGroup, saving, loading: loadingGroups } = useAwardGroups();
-const { groupedAwards }              = useAwards();
+const { groupedAwards, loading: loadingAwards }      = useAwards();
+
+// ── FTC simple view ───────────────────────────────────────────────────────────
+const ftcRows = computed(() => {
+  const rows = groupedAwards.value
+    .flatMap((g) => g.teams.map((t) => ({ ...t, awardName: g.name })))
+    .filter((t) => t.nominated);
+  rows.sort((a, b) => Number(a.teamNumber) - Number(b.teamNumber));
+  return rows;
+});
+
+const FTC_AWARD_COLORS = {
+  "Inspire Award":    "deep-purple",
+  "Think Award":      "blue",
+  "Connect Award":    "cyan",
+  "Innovate Award":   "orange",
+  "Design Award":     "pink",
+  "Motivate Award":   "green",
+  "Control Award":    "indigo",
+  "Promote Award":    "teal",
+  "Compass Award":    "brown",
+  "Judges Award":     "grey",
+};
+const ftcAwardColor = (name) => FTC_AWARD_COLORS[name] ?? "primary";
 
 // ── Which sections to show ────────────────────────────────────────────────────
 const hasMci = computed(() => pairs.value.some((p) => p.type === "mci"));
