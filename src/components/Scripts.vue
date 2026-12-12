@@ -30,9 +30,9 @@
     <template v-else>
 
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <!-- IMPACT AWARD — always visible, outside the nominations system     -->
+      <!-- IMPACT AWARD — FRC only, outside the nominations system           -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
-      <v-card elevation="3" class="script-card mb-6 impact-card" :class="cardBorderClass('Impact Award')">
+      <v-card v-if="!isFTC" elevation="3" class="script-card mb-6 impact-card" :class="cardBorderClass('Impact Award')">
 
         <!-- Header -->
         <v-card-title class="pb-1 pt-3 px-4 d-flex align-center" style="gap:8px; flex-wrap:wrap">
@@ -304,6 +304,7 @@
             <!-- Award header -->
             <v-card-title class="pb-1 pt-3 px-4 d-flex align-center" style="gap:8px; flex-wrap:wrap">
               <v-chip
+                v-if="!isFTC"
                 size="x-small"
                 :color="isMci(winner.awardName) ? 'primary' : 'teal'"
                 variant="flat"
@@ -463,6 +464,7 @@ import { useAuth0 } from "@auth0/auth0-vue";
 import { useAwards } from "@/composables/useAwards";
 import { useScripts } from "@/composables/useScripts";
 import { useTeams } from "@/composables/useTeams";
+import { useEventStore } from "@/stores/eventStore";
 import { MCI_AWARDS } from "@/constants/awards";
 import CardTitlePage from "./CardTitlePage.vue";
 
@@ -471,23 +473,36 @@ const isAdmin = computed(() =>
   (user.value?.["https://myapp.example.com/roles"] ?? []).includes("admin")
 );
 
+const eventStore = useEventStore();
+const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
+
 const { groupedAwards, loading: awardsLoading } = useAwards();
 const { scriptByAward, impactScript, loading: scriptsLoading, submit, resubmit, updateWinner, accept, reject } = useScripts();
 const { teams, loading: teamsLoading } = useTeams();
 
 const loading = computed(() => awardsLoading.value || scriptsLoading.value);
 
-// ── Winners: awards with exactly one nominated team ───────────────────────────
-const winners = computed(() =>
-  groupedAwards.value
+// ── Winners ───────────────────────────────────────────────────────────────────
+// FTC: winner is the team with awarded=true in any group
+// FRC: winner is the single nominated team in a group
+const winners = computed(() => {
+  if (isFTC.value) {
+    return groupedAwards.value
+      .map((award) => {
+        const winner = award.teams.find((t) => t.awarded);
+        return winner ? { awardName: award.name, team: winner } : null;
+      })
+      .filter(Boolean);
+  }
+  return groupedAwards.value
     .map((award) => {
       const nominated = award.teams.filter((t) => t.nominated);
       return nominated.length === 1
         ? { awardName: award.name, team: nominated[0] }
         : null;
     })
-    .filter(Boolean)
-);
+    .filter(Boolean);
+});
 
 // ── Summary counts (include Impact Award when it has a script) ────────────────
 const pendingCount = computed(() => {
