@@ -234,6 +234,9 @@ const menuItems = computed(() => [
 ]);
 
 const adminOnlyKeys = new Set(["dashboard"]);
+const frcOnlyKeys   = new Set(["impactView", "leadershipView"]);
+
+const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 const allowedMenuItems = computed(() => {
   if (!isAuthenticated.value || !user.value) {
@@ -242,6 +245,7 @@ const allowedMenuItems = computed(() => {
   return menuItems.value.filter((item) => {
     if (item.key === "login") return false;
     if (adminOnlyKeys.has(item.key)) return isAdmin;
+    if (frcOnlyKeys.has(item.key) && isFTC.value) return false;
     return true;
   });
 });
