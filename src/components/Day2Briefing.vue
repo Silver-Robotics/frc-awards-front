@@ -16,7 +16,7 @@
         {{ $t('day2Briefing.reload') }}
       </v-btn>
       <v-btn
-        v-if="groups.length > 0"
+        v-if="!isFTC && groups.length > 0"
         prepend-icon="mdi-file-pdf-box"
         variant="tonal"
         color="#007FBC"
@@ -35,7 +35,55 @@
       </v-col>
     </v-row>
 
-    <!-- No pairs configured -->
+    <!-- FTC: simple award-by-award nominations list -->
+    <template v-else-if="isFTC">
+      <v-alert
+        v-if="groupedAwards.length === 0"
+        type="info"
+        variant="tonal"
+        icon="mdi-information-outline"
+      >
+        {{ $t('day2Briefing.notConfigured') }}
+      </v-alert>
+      <v-row v-else dense>
+        <v-col
+          v-for="award in groupedAwards"
+          :key="award.name"
+          cols="12" sm="6" md="4"
+        >
+          <v-card elevation="2" class="mb-3 h-100">
+            <v-card-title class="d-flex align-center py-3 px-4 header-ftc" style="gap:8px">
+              <v-icon icon="mdi-trophy-outline" size="18" color="#BBA13E" />
+              <span class="text-subtitle-2 font-weight-bold">{{ award.name }}</span>
+              <v-spacer />
+              <v-chip size="x-small" color="#BBA13E" variant="flat" style="color:#fff">
+                {{ award.teams.length }}
+              </v-chip>
+            </v-card-title>
+            <v-divider />
+            <v-card-text class="pt-2 pb-3">
+              <div v-if="award.teams.length === 0" class="text-caption text-disabled">
+                {{ $t('day2Briefing.noNominations') }}
+              </div>
+              <div
+                v-for="(team, idx) in award.teams"
+                :key="team.Teams_idTeams"
+                class="team-row mb-1"
+              >
+                <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
+                <strong class="team-number">{{ team.teamNumber }}</strong>
+                <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
+                <v-chip v-if="team.awarded" size="x-small" color="success" variant="flat" class="ml-auto" style="color:#fff">
+                  <v-icon start icon="mdi-trophy" size="11" /> Winner
+                </v-chip>
+              </div>
+            </v-card-text>
+          </v-card>
+        </v-col>
+      </v-row>
+    </template>
+
+    <!-- FRC: No pairs configured -->
     <v-alert
       v-else-if="groups.length === 0"
       type="info"
@@ -45,7 +93,7 @@
       {{ $t('day2Briefing.notConfigured') }}
     </v-alert>
 
-    <!-- Groups -->
+    <!-- FRC: Groups -->
     <div v-else>
       <v-row>
         <v-col
@@ -225,7 +273,11 @@ import { usePairs } from "@/composables/usePairs";
 import { useAwardGroups } from "@/composables/useAwardGroups";
 import { useAwards } from "@/composables/useAwards";
 import { useBriefingPdf } from "@/composables/useBriefingPdf";
+import { useEventStore } from "@/stores/eventStore";
 import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
+
+const eventStore = useEventStore();
+const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 const { t } = useI18n();
 const { pairs, loading: pairsLoading, refresh: reloadPairs } = usePairs();
@@ -233,8 +285,10 @@ const { getGroup, loading: groupsLoading, refresh: reloadGroups } = useAwardGrou
 const { groupedAwards, loading: awardsLoading, refresh: reloadAwards } = useAwards();
 const { generate: generatePdf } = useBriefingPdf();
 
-const loading = computed(
-  () => pairsLoading.value || groupsLoading.value || awardsLoading.value
+const loading = computed(() =>
+  isFTC.value
+    ? awardsLoading.value
+    : pairsLoading.value || groupsLoading.value || awardsLoading.value
 );
 
 const reload = () => {
@@ -363,6 +417,7 @@ const groups = computed(() => {
 <style scoped>
 .header-mci { background-color: #BBDEFB; }
 .header-ta  { background-color: #C8E6C9; }
+.header-ftc { background-color: #F9F5D7; }
 
 .section-label {
   font-size: 0.72rem;
