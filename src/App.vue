@@ -22,7 +22,7 @@
         </v-list-item>
 
         <div class="drawer-logo">
-          <v-img v-if="event?.program == 'frc'" max-width="160" :src="drawerLogo" />
+          <v-img v-if="event?.program == 'frc' || isBioBuzz" max-width="160" :src="drawerLogo" />
           <v-img v-else max-width="100" :src="require('./assets/logo_ftc.png')" />
         </div>
       </v-list>
@@ -32,7 +32,7 @@
     <v-app-bar app :color="appBarColor" dark>
       <v-app-bar-nav-icon @click.stop="drawer = !drawer" />
 
-      <v-toolbar-title v-if="event?.program == 'frc'">
+      <v-toolbar-title v-if="event?.program == 'frc' || isBioBuzz">
         <v-img :src="appBarLogo" :alt="appBarLogoAlt" max-height="48" max-width="200" contain />
       </v-toolbar-title>
       <v-toolbar-title v-else>
@@ -47,7 +47,7 @@
         :label="$t('app.selectEvent')"
         variant="solo-filled"
         class="combo-event"
-        :bg-color="event?.program == 'frc' ? '#BFDAE6' : '#ffcc80'"
+        :bg-color="comboBgColor"
       />
 
       <v-spacer />
@@ -119,35 +119,58 @@ const selectedYear = computed({
   set: (val) => eventStore.setSelectedYear(val),
 });
 
-const isFrc = computed(() => event.value?.program === 'frc');
+const isFrc      = computed(() => event.value?.program === 'frc');
+// FTC 2027 = BioBuzz season (#EEE9A5 cream-yellow / #BBA13E gold / #000)
+const isBioBuzz  = computed(() => isFTC.value && selectedYear.value === 2027);
 
-// 2027 = Canopy/BioCore (yellow), 2026 = Reefscape (deep blue)
 const appBarColor = computed(() => {
-  if (!isFrc.value) return '#92dbac';
-  return selectedYear.value === 2027 ? '#F7E326' : '#0083AE';
+  if (isBioBuzz.value)   return '#EEE9A5';           // BioBuzz cream
+  if (!isFrc.value)      return '#92dbac';            // FTC 2026 placeholder
+  return selectedYear.value === 2027 ? '#F7E326' : '#0083AE'; // FRC
 });
-const footerColor = computed(() => selectedYear.value === 2027 ? '#007FBC' : '#1E5AA8');
-const drawerIconColor = computed(() => selectedYear.value === 2027 ? '#007FBC' : '#F7E326');
 
-const appBarLogo = computed(() =>
-  selectedYear.value === 2027
+const footerColor = computed(() => {
+  if (isBioBuzz.value) return '#BBA13E';              // BioBuzz dark gold
+  return selectedYear.value === 2027 ? '#007FBC' : '#1E5AA8';
+});
+
+const drawerIconColor = computed(() => {
+  if (isBioBuzz.value) return '#BBA13E';              // BioBuzz dark gold
+  return selectedYear.value === 2027 ? '#007FBC' : '#F7E326';
+});
+
+const comboBgColor = computed(() => {
+  if (isBioBuzz.value)       return '#D9D47A';        // mid-tone BioBuzz yellow
+  if (event.value?.program === 'frc') return '#BFDAE6';
+  return '#ffcc80';
+});
+
+const appBarLogo = computed(() => {
+  if (isBioBuzz.value) return require('./assets/logo_ftc_biobuzz_appbar.png');
+  return selectedYear.value === 2027
     ? require('./assets/logo_canopy.png')
-    : require('./assets/logo_text.png')
+    : require('./assets/logo_text.png');
+});
+const appBarLogoAlt = computed(() =>
+  isBioBuzz.value ? 'FTC BioBuzz' : selectedYear.value === 2027 ? 'FIRST Canopy' : 'FRC 2026'
 );
-const appBarLogoAlt = computed(() => selectedYear.value === 2027 ? 'FIRST Canopy' : 'FRC 2026');
 
-const drawerLogo = computed(() =>
-  selectedYear.value === 2027
+const drawerLogo = computed(() => {
+  if (isBioBuzz.value) return require('./assets/logo_ftc_biobuzz_vertical.png');
+  return selectedYear.value === 2027
     ? require('./assets/logo_frc_biocore_vertical.png')
-    : require('./assets/logo_frc.png')
-);
+    : require('./assets/logo_frc.png');
+});
 
-const footerLogo = computed(() =>
-  selectedYear.value === 2027
+const footerLogo = computed(() => {
+  if (isBioBuzz.value) return require('./assets/logo_ftc_biobuzz_wordmark_white.png');
+  return selectedYear.value === 2027
     ? require('./assets/logo_frc_biocore_wordmark_white.png')
-    : require('./assets/first_age_logo.png')
+    : require('./assets/first_age_logo.png');
+});
+const footerLogoAlt = computed(() =>
+  isBioBuzz.value ? 'FTC BioBuzz' : selectedYear.value === 2027 ? 'FRC BioCore' : 'FRC Reefscape'
 );
-const footerLogoAlt = computed(() => selectedYear.value === 2027 ? 'FRC BioCore' : 'FRC Reefscape');
 
 const yearThemeClass = computed(() => `year-${selectedYear.value}`);
 
