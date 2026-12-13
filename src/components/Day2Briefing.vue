@@ -35,7 +35,7 @@
       </v-col>
     </v-row>
 
-    <!-- FTC: simple award-by-award nominations list -->
+    <!-- FTC: award-by-award nominations list (Think Award highlighted separately) -->
     <template v-else-if="isFTC">
       <v-alert
         v-if="groupedAwards.length === 0"
@@ -45,42 +45,85 @@
       >
         {{ $t('day2Briefing.notConfigured') }}
       </v-alert>
-      <v-row v-else dense>
-        <v-col
-          v-for="award in groupedAwards"
-          :key="award.name"
-          cols="12" sm="6" md="4"
-        >
-          <v-card elevation="2" class="mb-3 h-100">
-            <v-card-title class="d-flex align-center py-3 px-4 header-ftc" style="gap:8px">
-              <v-icon icon="mdi-trophy-outline" size="18" color="#BBA13E" />
-              <span class="text-subtitle-2 font-weight-bold">{{ award.name }}</span>
+
+      <template v-else>
+        <!-- Think Award — documentation/portfolio, distinct highlight -->
+        <div v-if="thinkAward" class="mb-4">
+          <div class="ftc-section-label mb-2">
+            <v-icon icon="mdi-lightbulb-on-outline" size="16" color="#1565C0" class="mr-1" />
+            Think Award — Portfólio de Engenharia
+          </div>
+          <v-card elevation="3" class="think-award-card">
+            <v-card-title class="d-flex align-center py-3 px-4 header-think" style="gap:8px">
+              <v-icon icon="mdi-lightbulb-on-outline" size="18" color="#1565C0" />
+              <span class="text-subtitle-2 font-weight-bold">Think Award</span>
               <v-spacer />
-              <v-chip size="x-small" color="#BBA13E" variant="flat" style="color:#fff">
-                {{ award.teams.length }}
+              <v-chip size="x-small" color="#1565C0" variant="flat" style="color:#fff">
+                {{ thinkAward.teams.length }}
               </v-chip>
             </v-card-title>
             <v-divider />
             <v-card-text class="pt-2 pb-3">
-              <div v-if="award.teams.length === 0" class="text-caption text-disabled">
+              <div v-if="thinkAward.teams.length === 0" class="text-caption text-disabled">
                 {{ $t('day2Briefing.noNominations') }}
               </div>
               <div
-                v-for="(team, idx) in award.teams"
+                v-for="(team, idx) in thinkAward.teams"
                 :key="team.Teams_idTeams"
                 class="team-row mb-1"
               >
                 <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
+                <span v-if="team.placement" class="mr-1">{{ placementIcon(team.placement) }}</span>
                 <strong class="team-number">{{ team.teamNumber }}</strong>
                 <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
-                <v-chip v-if="team.awarded" size="x-small" color="success" variant="flat" class="ml-auto" style="color:#fff">
-                  <v-icon start icon="mdi-trophy" size="11" /> Winner
-                </v-chip>
               </div>
             </v-card-text>
           </v-card>
-        </v-col>
-      </v-row>
+        </div>
+
+        <!-- MCI + TA awards -->
+        <div class="ftc-section-label mb-2">
+          <v-icon icon="mdi-trophy-outline" size="16" color="#BBA13E" class="mr-1" />
+          Prêmios de Julgamento (MCI &amp; AE)
+        </div>
+        <v-row dense>
+          <v-col
+            v-for="award in nonThinkAwards"
+            :key="award.name"
+            cols="12" sm="6" md="4"
+          >
+            <v-card elevation="2" class="mb-3 h-100">
+              <v-card-title class="d-flex align-center py-3 px-4 header-ftc" style="gap:8px">
+                <v-icon icon="mdi-trophy-outline" size="18" color="#BBA13E" />
+                <span class="text-subtitle-2 font-weight-bold">{{ award.name }}</span>
+                <v-spacer />
+                <v-chip size="x-small" color="#BBA13E" variant="flat" style="color:#fff">
+                  {{ award.teams.length }}
+                </v-chip>
+              </v-card-title>
+              <v-divider />
+              <v-card-text class="pt-2 pb-3">
+                <div v-if="award.teams.length === 0" class="text-caption text-disabled">
+                  {{ $t('day2Briefing.noNominations') }}
+                </div>
+                <div
+                  v-for="(team, idx) in award.teams"
+                  :key="team.Teams_idTeams"
+                  class="team-row mb-1"
+                >
+                  <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
+                  <span v-if="team.placement" class="mr-1">{{ placementIcon(team.placement) }}</span>
+                  <strong class="team-number">{{ team.teamNumber }}</strong>
+                  <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
+                  <v-chip v-if="team.placement" size="x-small" color="success" variant="flat" class="ml-auto" style="color:#fff">
+                    <v-icon start icon="mdi-trophy" size="11" /> {{ team.placement }}º lugar
+                  </v-chip>
+                </div>
+              </v-card-text>
+            </v-card>
+          </v-col>
+        </v-row>
+      </template>
     </template>
 
     <!-- FRC: No pairs configured -->
@@ -279,6 +322,11 @@ import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
 const eventStore = useEventStore();
 const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
+const thinkAward    = computed(() => groupedAwards.value.find(a => a.name === 'Think Award') ?? null);
+const nonThinkAwards = computed(() => groupedAwards.value.filter(a => a.name !== 'Think Award' && a.name !== 'Inspire Award'));
+
+const placementIcon = (p) => ({ 1: '🥇', 2: '🥈', 3: '🥉' }[p] ?? '');
+
 const { t } = useI18n();
 const { pairs, loading: pairsLoading, refresh: reloadPairs } = usePairs();
 const { getGroup, loading: groupsLoading, refresh: reloadGroups } = useAwardGroups();
@@ -417,7 +465,20 @@ const groups = computed(() => {
 <style scoped>
 .header-mci { background-color: #BBDEFB; }
 .header-ta  { background-color: #C8E6C9; }
-.header-ftc { background-color: #F9F5D7; }
+.header-ftc  { background-color: #F9F5D7; }
+.header-think { background-color: #E3F2FD; }
+
+.think-award-card { border: 2px solid #1565C0; }
+
+.ftc-section-label {
+  display: flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(0,0,0,0.6);
+}
 
 .section-label {
   font-size: 0.72rem;

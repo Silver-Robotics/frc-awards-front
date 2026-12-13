@@ -1,7 +1,8 @@
-import { ref, watch, onScopeDispose } from "vue";
+import { ref, computed, watch, onScopeDispose } from "vue";
 import { useApi } from "@/composables/useApi";
 import { useEventStore } from "@/stores/eventStore";
 import { useSocket } from "@/composables/useSocket";
+import { useTeams } from "@/composables/useTeams";
 
 /**
  * Fetches and groups awards for the selected event.
@@ -15,6 +16,20 @@ export function useAwards() {
 
   const api = useApi();
   const eventStore = useEventStore();
+  const { teams } = useTeams();
+
+  const teamCount = computed(() => teams.value.length);
+
+  // Set of team IDs that have any placement across all awards (for A215 indicator)
+  const awardedTeamIds = computed(() => {
+    const ids = new Set();
+    for (const award of groupedAwards.value) {
+      for (const team of award.teams) {
+        if (team.placement) ids.add(team.Teams_idTeams);
+      }
+    }
+    return ids;
+  });
 
   const loadAwards = async (silent = false) => {
     if (!eventStore.selectedEvent?.value) return;
@@ -47,6 +62,8 @@ export function useAwards() {
         if (item.category === "AE") teamStats[teamId].hasAE = true;
         if (item.category === "MCI") teamStats[teamId].hasMCI = true;
         if (item.awardName === "Think Award") teamStats[teamId].hasThink = true;
+        // Carry placement field through
+        item.placement = item.placement ?? null;
 
         // Group by award name
         if (!grouped[item.awardName]) {
@@ -89,5 +106,5 @@ export function useAwards() {
   socket.on("awards:changed", silentReload);
   onScopeDispose(() => socket.off("awards:changed", silentReload));
 
-  return { groupedAwards, loading, refreshing, error, refresh: loadAwards };
+  return { groupedAwards, loading, refreshing, error, refresh: loadAwards, teamCount, awardedTeamIds };
 }

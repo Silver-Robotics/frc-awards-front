@@ -44,6 +44,7 @@ import Day2Briefing        from './components/Day2Briefing.vue'
 import Scripts             from './components/Scripts.vue'
 import ImpactScheduleView      from './components/ImpactScheduleView.vue'
 import LeadershipScheduleView  from './components/LeadershipScheduleView.vue'
+import FTCLeadership           from './components/FTCLeadership.vue'
 
 // ---------- Vuetify instance ----------
 const vuetify = createVuetify({
@@ -73,6 +74,7 @@ const routes = [
   { path: '/scripts',          name: 'Scripts',            component: Scripts },
   { path: '/impact-schedule',      name: 'ImpactScheduleView',      component: ImpactScheduleView },
   { path: '/leadership-schedule',  name: 'LeadershipScheduleView',  component: LeadershipScheduleView },
+  { path: '/ftc-leadership',       name: 'FTCLeadership',           component: FTCLeadership },
   { path: '/adduser',          name: 'AddUser',            component: AddUser },
   { path: '/:pathMatch(.*)*', redirect: '/listTeams' },
 ]

@@ -101,11 +101,17 @@
                 <template #item="{ element: team }">
                   <v-list-item
                     @click="openDialog(team, award)"
-                    :class="[team.awarded ? 'winner' : team.nominated ? 'tile' : 'alreadyAwarded', positionClass(team)]"
+                    :class="[positionClass(team), isAlreadyPlaced(team, award.name) ? 'a215-warning' : (team.nominated ? 'tile' : '')]"
                   >
                     <v-list-item-title>
                       <v-icon v-if="!award.locked" icon="mdi-drag" size="small" class="mr-2 drag-handle" />
+                      <span v-if="team.placement" class="placement-badge mr-1">{{ PLACEMENT_ICONS[team.placement] }}</span>
                       <b>{{ team.teamName }} - {{ team.teamNumber }}</b>
+                      <v-tooltip v-if="isAlreadyPlaced(team, award.name)" location="top" text="Regra A215 — equipe já premiada em outro prêmio">
+                        <template #activator="{ props }">
+                          <v-icon v-bind="props" icon="mdi-alert-circle" size="14" color="error" class="ml-1" />
+                        </template>
+                      </v-tooltip>
                     </v-list-item-title>
                     <v-list-item-subtitle
                       v-if="conflictOn && conflictsFor(team.Teams_idTeams).length"
@@ -248,14 +254,34 @@
               {{ currentTeam.nominated ? $t('awards.dialog.removeConsideration') : $t('awards.dialog.consider') }}
             </v-btn>
 
-            <v-btn
-              v-if="isFTC"
-              color="grey-darken-1"
-              variant="tonal"
-              @click="toggleAward(currentTeam, currentAward.name)"
-            >
-              {{ currentTeam.awarded ? $t('awards.dialog.removeAward') : $t('awards.dialog.giveAward') }}
-            </v-btn>
+            <!-- FTC: placement selector (1st/2nd/3rd) -->
+            <template v-if="isFTC">
+              <div class="placement-selector">
+                <div class="text-caption text-disabled mb-1">Colocação:</div>
+                <div class="d-flex flex-wrap justify-center" style="gap:6px">
+                  <v-btn
+                    v-for="p in allowedPlacements"
+                    :key="p.value"
+                    :color="currentTeam.placement === p.value ? p.color : 'grey'"
+                    :variant="currentTeam.placement === p.value ? 'flat' : 'tonal'"
+                    size="small"
+                    style="color:#fff"
+                    @click="setPlacement(currentTeam, currentAward.name, p.value)"
+                  >{{ p.icon }} {{ p.label }}</v-btn>
+                  <v-btn
+                    v-if="currentTeam.placement"
+                    color="error"
+                    variant="tonal"
+                    size="small"
+                    @click="setPlacement(currentTeam, currentAward.name, null)"
+                  >Remover colocação</v-btn>
+                </div>
+                <div v-if="isAlreadyPlaced(currentTeam, currentAward.name)" class="a215-notice mt-2">
+                  <v-icon icon="mdi-alert-circle" size="14" color="error" class="mr-1" />
+                  Equipe já premiada em outro prêmio (Regra A215)
+                </div>
+              </div>
+            </template>
 
             <v-btn color="primary" variant="tonal" @click="startEdit">
               <v-icon start icon="mdi-pencil" />
@@ -324,7 +350,7 @@ import { useApi } from "@/composables/useApi";
 import { useEventStore } from "@/stores/eventStore";
 import { useAwards } from "@/composables/useAwards";
 import { useJudges } from "@/composables/useJudges";
-import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
+import { MCI_AWARDS, TA_AWARDS, FTC_MCI_AWARDS, FTC_TA_AWARDS, awardTypeForFTC, maxPlacementsForAward } from "@/constants/awards";
 import { AWARD_INFO } from "@/constants/awardDescriptions";
 import draggable from "vuedraggable";
 
@@ -401,7 +427,7 @@ const infoCriteria = computed(() => {
 
 const editForm = reactive({ awardName: "", motive: "" });
 
-const { groupedAwards, loading, refreshing, refresh: reloadAwards } = useAwards();
+const { groupedAwards, loading, refreshing, refresh: reloadAwards, teamCount, awardedTeamIds } = useAwards();
 
 // ── Award list for the edit selector ─────────────────────────────────────────
 const FTC_AWARDS = [
@@ -422,8 +448,34 @@ const categoryForAward = (name) => {
   return MCI_AWARDS.includes(name) ? 'MCI' : 'AE';
 };
 
+// ── Placement helpers (FTC) ───────────────────────────────────────────────────
+const PLACEMENT_ICONS = { 1: '🥇', 2: '🥈', 3: '🥉' };
+const PLACEMENT_COLORS = { 1: '#D4A017', 2: '#8E8E8E', 3: '#A05C2C' };
+const PLACEMENT_LABELS = { 1: '1º lugar', 2: '2º lugar', 3: '3º lugar' };
+
+const allowedPlacements = computed(() => {
+  if (!currentAward.value || !isFTC.value) return [];
+  const type = awardTypeForFTC(currentAward.value.name);
+  const max  = maxPlacementsForAward(type, teamCount.value);
+  return [1, 2, 3].filter(p => p <= max).map(p => ({
+    value: p,
+    label: PLACEMENT_LABELS[p],
+    icon:  PLACEMENT_ICONS[p],
+    color: PLACEMENT_COLORS[p],
+  }));
+});
+
+// A215: true if this team has a placement in any OTHER award
+const isAlreadyPlaced = (team, awardName) =>
+  awardedTeamIds.value.has(team.Teams_idTeams) && !team.placement;
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
-const positionClass = (team) => (team.premiado ? "winner" : "");
+const positionClass = (team) => {
+  if (team.placement === 1) return "place-1st";
+  if (team.placement === 2) return "place-2nd";
+  if (team.placement === 3) return "place-3rd";
+  return "";
+};
 
 const displayAward = (award) => {
   infoAward.value  = award;
@@ -506,12 +558,12 @@ const toggleNomination = async (team, award) => {
   dialog.value = false;
 };
 
-const toggleAward = async (team, award) => {
+const setPlacement = async (team, award, placement) => {
+  if (team.placement === placement) return; // already set
   await apiRequest("awards/awarded", {
     method: "PUT",
-    body: JSON.stringify({ id: team.Teams_idTeams, awarded: !team.awarded, award }),
+    body: JSON.stringify({ id: team.Teams_idTeams, placement, award }),
   });
-  team.awarded = !team.awarded;
   dialog.value = false;
   await reloadAwards();
 };
@@ -553,6 +605,33 @@ const deleteAward = async (team, award) => {
 
 .alreadyAwarded {
   background: #ef9a9a;
+}
+
+.place-1st { background: #FFF3B0; border-left: 4px solid #D4A017; }
+.place-2nd { background: #F5F5F5; border-left: 4px solid #8E8E8E; }
+.place-3rd { background: #FBE9E7; border-left: 4px solid #A05C2C; }
+
+.a215-warning {
+  background: #fff3e0;
+  border-left: 4px solid #FF6D00;
+}
+
+.placement-badge { font-size: 1.1em; }
+
+.placement-selector {
+  width: 100%;
+  text-align: center;
+  padding: 8px 0 4px;
+  border-top: 1px solid rgba(0,0,0,0.08);
+  margin-top: 8px;
+}
+
+.a215-notice {
+  display: flex;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #c62828;
+  justify-content: center;
 }
 
 .v-list-item {

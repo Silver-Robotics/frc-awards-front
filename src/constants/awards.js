@@ -47,3 +47,48 @@ export const AWARDS_BY_TYPE = { mci: MCI_AWARDS, ta: TA_AWARDS }
 
 // Day-2 role letters per pair type
 export const ROLES_BY_TYPE = { mci: ['A', 'B'], ta: ['C', 'D'] }
+
+// ── FTC BioBuzz award definitions ─────────────────────────────────────────────
+export const FTC_MCI_AWARDS   = ['Innovate Award', 'Design Award', 'Control Award'];
+export const FTC_TA_AWARDS    = ['Connect Award', 'Reach Award', 'Sustain Award'];
+export const FTC_THINK_AWARD  = 'Think Award';
+export const FTC_INSPIRE_AWARD = 'Inspire Award';
+export const FTC_JUDGES_CHOICE = "Judges' Choice Award";
+
+export const FTC_ALL_AWARDS = [
+  FTC_INSPIRE_AWARD,
+  FTC_THINK_AWARD,
+  ...FTC_MCI_AWARDS,
+  ...FTC_TA_AWARDS,
+  FTC_JUDGES_CHOICE,
+];
+
+/**
+ * Returns the award type key for a given FTC award name.
+ * Used to look up max placements from Table 6-1 of the Competition Manual.
+ */
+export function awardTypeForFTC(awardName) {
+  if (awardName === FTC_INSPIRE_AWARD)  return 'inspire';
+  if (awardName === FTC_THINK_AWARD)    return 'think';
+  if (FTC_MCI_AWARDS.includes(awardName)) return 'mci';
+  if (FTC_TA_AWARDS.includes(awardName))  return 'ta';
+  return 'other';
+}
+
+/**
+ * Max placements (1st/2nd/3rd) for a given award type and checked-in team count.
+ * Based on Table 6-1 of the FTC BioBuzz Competition Manual TU13.
+ */
+export function maxPlacementsForAward(awardType, teamCount) {
+  if (teamCount < 4)  return 0;
+  if (teamCount <= 10) return 1;
+  if (teamCount <= 20) {
+    return awardType === 'inspire' ? 2 : 1;
+  }
+  if (teamCount <= 40) {
+    if (awardType === 'inspire') return 3;
+    return 2;
+  }
+  // 41-64 teams
+  return 3;
+}
