@@ -114,7 +114,6 @@
                 class="team-row mb-1"
                 :class="ftcTeamHighlightClass(team, 'Think Award')"
               >
-                <v-icon v-if="isFtcHighlighted(team, 'Think Award')" icon="mdi-star" size="13" color="warning" class="mr-1" />
                 <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
                 <strong class="team-number">{{ team.teamNumber }}</strong>
                 <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
@@ -154,7 +153,6 @@
                   class="team-row mb-1"
                   :class="ftcTeamHighlightClass(team, award.name)"
                 >
-                  <v-icon v-if="isFtcHighlighted(team, award.name)" icon="mdi-star" size="13" color="warning" class="mr-1" />
                   <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
                   <strong class="team-number">{{ team.teamNumber }}</strong>
                   <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
@@ -690,13 +688,13 @@ const groups = computed(() => {
 .font-weight-semibold { font-weight: 600; }
 
 .team-row-highlighted {
-  background-color: rgba(255, 193, 7, 0.22) !important;
+  background-color: rgba(255, 193, 7, 0.18) !important;
   border-radius: 4px;
   font-weight: 600;
 }
 
 .team-row-dimmed {
-  opacity: 0.28;
+  opacity: 0.55;
 }
 
 .card-dimmed {
