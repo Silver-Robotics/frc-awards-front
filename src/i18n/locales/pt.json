@@ -123,6 +123,7 @@
   },
   "nonNominated": {
     "title": "Times não indicados",
+    "allNominated": "Todos os times já foram indicados para algum prêmio!",
     "headers": {
       "state": "Estado",
       "name": "Nome",

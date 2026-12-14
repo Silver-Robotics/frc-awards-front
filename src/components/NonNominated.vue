@@ -44,7 +44,14 @@
           hide-default-footer
           class="team-table"
           @click:row="openDialog"
-        />
+        >
+          <template #no-data>
+            <div class="text-center py-8 text-medium-emphasis">
+              <v-icon size="48" class="mb-3">mdi-check-circle-outline</v-icon>
+              <div class="text-body-1">{{ $t('nonNominated.allNominated') }}</div>
+            </div>
+          </template>
+        </v-data-table>
       </v-card>
     </v-container>
   </div>

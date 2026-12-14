@@ -123,6 +123,7 @@
   },
   "nonNominated": {
     "title": "Equipos no nominados",
+    "allNominated": "¡Todos los equipos han sido nominados para al menos un premio!",
     "headers": {
       "state": "Estado",
       "name": "Nombre",
