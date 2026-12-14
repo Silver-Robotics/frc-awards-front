@@ -95,7 +95,8 @@ import { useTeams } from "@/composables/useTeams";
 import { useEventStore } from "@/stores/eventStore";
 import CardTitlePage from "./CardTitlePage.vue";
 import Loader from "./Loader.vue";
-import standardImg from "@/assets/fotos_times/standard.webp";
+import { useSeasonLogo } from "@/composables/useSeasonLogo";
+const { seasonLogo: standardImg } = useSeasonLogo();
 
 const { apiRequest } = useApi();
 const eventStore = useEventStore();

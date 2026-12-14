@@ -136,7 +136,8 @@ import { useI18n } from "vue-i18n";
 import { useApi } from "@/composables/useApi";
 import { useEventStore } from "@/stores/eventStore";
 import { useTeams } from "@/composables/useTeams";
-import standardImg from "@/assets/fotos_times/standard.webp";
+import { useSeasonLogo } from "@/composables/useSeasonLogo";
+const { seasonLogo: standardImg } = useSeasonLogo();
 
 const { apiRequest } = useApi();
 const eventStore = useEventStore();
