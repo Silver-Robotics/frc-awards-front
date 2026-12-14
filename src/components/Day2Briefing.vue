@@ -557,21 +557,24 @@ const cardHighlightClass = (awardName) => {
   return isSelected(awardName) ? "" : "card-dimmed";
 };
 
-const isFtcHighlighted = (team, currentAwardName) => {
-  if (selectedAwards.value.length < 2) return false;
-  if (!isSelected(currentAwardName)) return false;
-  // Team must appear in ALL other selected awards too
-  return selectedAwards.value.every((a) => {
-    if (a === currentAwardName) return true;
+// How many of the selected awards (besides currentAwardName) also contain this team
+const matchCount = (team, currentAwardName) => {
+  if (selectedAwards.value.length < 2) return 0;
+  return selectedAwards.value.filter((a) => {
+    if (a === currentAwardName) return false;
     return (teamsInAward.value.get(a) ?? new Set()).has(team.Teams_idTeams);
-  });
+  }).length;
 };
 
-// Team-level: only applies inside selected cards; dim non-matching teams
+// Team-level: graduated highlight based on how many selected awards the team is in
 const ftcTeamHighlightClass = (team, currentAwardName) => {
   if (selectedAwards.value.length < 2) return "";
-  if (!isSelected(currentAwardName)) return ""; // card itself is dimmed
-  return isFtcHighlighted(team, currentAwardName) ? "team-row-highlighted" : "team-row-dimmed";
+  if (!isSelected(currentAwardName)) return "";
+  const count = matchCount(team, currentAwardName);
+  const needed = selectedAwards.value.length - 1; // other selected awards besides this one
+  if (count === needed) return "team-match-full";   // in ALL selected awards
+  if (count > 0)        return "team-match-partial"; // in some, but not all
+  return "team-row-dimmed";                          // only in this card
 };
 
 const groups = computed(() => {
@@ -687,14 +690,20 @@ const groups = computed(() => {
 
 .font-weight-semibold { font-weight: 600; }
 
-.team-row-highlighted {
-  background-color: rgba(255, 193, 7, 0.18) !important;
+.team-match-full {
+  background-color: rgba(255, 193, 7, 0.22) !important;
   border-radius: 4px;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+.team-match-partial {
+  background-color: rgba(66, 165, 245, 0.14) !important;
+  border-radius: 4px;
+  font-weight: 500;
 }
 
 .team-row-dimmed {
-  opacity: 0.55;
+  opacity: 0.45;
 }
 
 .card-dimmed {
