@@ -36,7 +36,38 @@
       <v-card elevation="2" class="pa-4">
         <v-card-title class="text-h6 font-weight-bold">{{ $t('visits.title') }}</v-card-title>
 
-        <v-data-table hide-default-footer :items-per-page="teams.length">
+        <!-- FTC: two combined visits -->
+        <v-data-table v-if="isFtc" hide-default-footer :items-per-page="teams.length">
+          <thead>
+            <tr>
+              <th class="text-left">{{ $t('common.name') }}</th>
+              <th class="text-left">{{ $t('visits.headers.number') }}</th>
+              <th class="text-center">{{ $t('visits.headers.visit1') }}</th>
+              <th class="text-center">{{ $t('visits.headers.visit2') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in teams" :key="item.value">
+              <td>{{ item.text }}</td>
+              <td>{{ item.value }}</td>
+              <td class="text-center">
+                <v-checkbox
+                  hide-details density="compact" color="#007FBC"
+                  v-model="item.visitedTA" @change="visitChange(item, 'visitedTA')"
+                />
+              </td>
+              <td class="text-center">
+                <v-checkbox
+                  hide-details density="compact" color="#007FBC"
+                  v-model="item.visitedMCI" @change="visitChange(item, 'visitedMCI')"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </v-data-table>
+
+        <!-- FRC: original three visits -->
+        <v-data-table v-else hide-default-footer :items-per-page="teams.length">
           <thead>
             <tr>
               <th class="text-left">{{ $t('common.name') }}</th>
@@ -77,7 +108,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { ref, computed, watch } from "vue";
 import { useApi } from "@/composables/useApi";
 import { useEventStore } from "@/stores/eventStore";
 import { useTeams } from "@/composables/useTeams";
@@ -91,6 +122,8 @@ const selectedIndex = ref(0);
 
 const { teams, loading } = useTeams();
 const { teamImageSrc, teamHasPhoto } = useTeamImage(teams, selectedIndex);
+
+const isFtc = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 // Coerce API integers/strings to real booleans for v-checkbox
 watch(teams, (newTeams) => {

@@ -108,7 +108,9 @@
       "number": "Número",
       "visitAE": "Visita AE",
       "visitMCI": "Visita MCI",
-      "visitExtra": "Visita extra"
+      "visitExtra": "Visita extra",
+      "visit1": "1ª Visita",
+      "visit2": "2ª Visita"
     }
   },
   "listTeams": {
