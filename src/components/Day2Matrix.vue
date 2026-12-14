@@ -348,7 +348,7 @@ import { usePairs } from "@/composables/usePairs";
 import { useEventStore } from "@/stores/eventStore";
 
 const eventStore = useEventStore();
-const isFtc = computed(() => eventStore.selectedProgram === "ftc");
+const isFtc = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 // ── Award highlight filter (persisted in localStorage per event) ──────────────
 const storageKey = computed(() =>
