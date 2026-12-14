@@ -105,7 +105,9 @@ app.use(createAuth0({
   },
 }))
 
-// ---------- Auth guard ----------
+// ---------- Auth guard + last-route restore ----------
+const SKIP_SAVE = new Set(['Login', 'AddUser']);
+
 router.beforeEach(async (to, from, next) => {
   const auth = app.config.globalProperties.$auth0
   const requiresAuth = !['Login', 'AddUser'].includes(to.name)
@@ -115,8 +117,22 @@ router.beforeEach(async (to, from, next) => {
   }
 
   const isLogged = auth?.isAuthenticated?.value
-  if (requiresAuth && !isLogged) next('/login')
-  else next()
+  if (requiresAuth && !isLogged) return next('/login')
+
+  // After Auth0 callback the app lands on '/' which redirects to /listTeams.
+  // If we have a saved route, go there instead.
+  if (to.path === '/listTeams' && from.path === '/') {
+    const saved = localStorage.getItem('lastRoute')
+    if (saved && saved !== '/listTeams' && saved !== '/login') return next(saved)
+  }
+
+  next()
+})
+
+router.afterEach((to) => {
+  if (!SKIP_SAVE.has(to.name)) {
+    localStorage.setItem('lastRoute', to.path)
+  }
 })
 
 // ---------- Mount ----------
