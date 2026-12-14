@@ -254,12 +254,10 @@ const menuItems = computed(() => [
   { key: "scripts",      name: t("app.menu.scripts"),      icon: "mdi-script-text-outline",        route: "/scripts" },
   { key: "impactView",      name: t("app.menu.impactView"),      icon: "mdi-calendar-account-outline",  route: "/impact-schedule" },
   { key: "leadershipView",  name: t("app.menu.leadershipView"),  icon: "mdi-account-star-outline",      route: "/leadership-schedule" },
-  { key: "ftcLeadershipView", name: "FIRST Leadership Award",    icon: "mdi-account-star",              route: "/ftc-leadership" },
 ]);
 
 const adminOnlyKeys = new Set(["dashboard"]);
 const frcOnlyKeys   = new Set(["impactView", "leadershipView"]);
-const ftcOnlyKeys   = new Set(["ftcLeadershipView"]);
 
 const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
@@ -271,7 +269,6 @@ const allowedMenuItems = computed(() => {
     if (item.key === "login") return false;
     if (adminOnlyKeys.has(item.key)) return isAdmin;
     if (frcOnlyKeys.has(item.key) && isFTC.value) return false;
-    if (ftcOnlyKeys.has(item.key) && !isFTC.value) return false;
     return true;
   });
 });

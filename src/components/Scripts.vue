@@ -492,6 +492,194 @@
       </v-card>
 
       <!-- ══════════════════════════════════════════════════════════════════ -->
+      <!-- FIRST LEADERSHIP AWARD — FTC only, free-text winner entry         -->
+      <!-- ══════════════════════════════════════════════════════════════════ -->
+      <v-card v-if="isFTC" elevation="3" class="script-card mb-6 leadership-card" :class="cardBorderClass('FIRST Leadership Award')">
+
+        <!-- Header -->
+        <v-card-title class="pb-1 pt-3 px-4 d-flex align-center" style="gap:8px; flex-wrap:wrap">
+          <v-chip size="x-small" color="#1565C0" variant="flat" label style="color:#fff">
+            FIRST Leadership Award
+          </v-chip>
+          <v-icon icon="mdi-account-star" color="#1565C0" size="18" />
+          <span class="text-subtitle-1 font-weight-bold">FIRST Leadership Award</span>
+        </v-card-title>
+
+        <!-- Winner subtitle (once declared) -->
+        <template v-if="leadershipScript">
+          <div v-if="editingLeadershipWinner" class="px-4 pb-3 pt-1 d-flex align-center flex-wrap" style="gap:8px">
+            <v-text-field
+              v-model="leadershipWinnerName"
+              label="Nome do estudante"
+              variant="outlined"
+              density="compact"
+              hide-details
+              style="min-width:180px; flex:1"
+            />
+            <v-text-field
+              v-model="leadershipWinnerTeam"
+              label="Equipe"
+              variant="outlined"
+              density="compact"
+              hide-details
+              style="max-width:120px"
+            />
+            <v-btn
+              size="small" variant="flat" color="#1565C0"
+              :loading="savingLeadershipWinner"
+              :disabled="!leadershipWinnerName.trim()"
+              style="color:#fff"
+              @click="handleLeadershipUpdateWinner"
+            >Confirmar</v-btn>
+            <v-btn size="small" variant="text" @click="editingLeadershipWinner = false">
+              {{ $t('scripts.cancel') }}
+            </v-btn>
+          </div>
+          <v-card-subtitle v-else class="px-4 pb-2 d-flex align-center" style="gap:6px">
+            <strong>{{ leadershipScript.teamName }}</strong>
+            <span v-if="leadershipScript.teamNumber !== '—'" class="text-medium-emphasis">· Equipe #{{ leadershipScript.teamNumber }}</span>
+            <v-btn
+              v-if="isAdmin"
+              size="x-small" variant="text" icon="mdi-pencil-outline"
+              density="compact"
+              style="margin-left:2px"
+              @click="editingLeadershipWinner = true; leadershipWinnerName = leadershipScript.teamName; leadershipWinnerTeam = leadershipScript.teamNumber !== '—' ? leadershipScript.teamNumber : ''"
+            />
+          </v-card-subtitle>
+        </template>
+
+        <v-divider />
+
+        <v-card-text class="px-4 pt-3 pb-4">
+
+          <!-- No winner declared yet -->
+          <template v-if="!leadershipScript">
+            <div v-if="!isAdmin" class="d-flex align-center justify-center py-5" style="gap:8px">
+              <v-icon icon="mdi-lock-outline" color="#1565C0" size="20" />
+              <span class="text-medium-emphasis text-body-2">Vencedor ainda não anunciado</span>
+            </div>
+            <div v-else>
+              <p class="text-caption text-medium-emphasis mb-3">Digite o nome do vencedor para liberar o script.</p>
+              <v-row dense>
+                <v-col cols="8">
+                  <v-text-field
+                    v-model="leadershipForm.studentName"
+                    label="Nome do estudante"
+                    variant="outlined"
+                    density="compact"
+                  />
+                </v-col>
+                <v-col cols="4">
+                  <v-text-field
+                    v-model="leadershipForm.teamNumber"
+                    label="Equipe (nº)"
+                    variant="outlined"
+                    density="compact"
+                  />
+                </v-col>
+              </v-row>
+              <v-btn
+                color="#1565C0"
+                variant="flat"
+                size="small"
+                prepend-icon="mdi-account-star"
+                style="color:#fff"
+                :loading="savingLeadership"
+                :disabled="!leadershipForm.studentName.trim()"
+                @click="handleLeadershipDeclare"
+              >Declarar vencedor</v-btn>
+            </div>
+          </template>
+
+          <!-- Winner declared, no script yet -->
+          <template v-else-if="!leadershipScript.scriptText && !isEditing(LEADERSHIP_AWARD)">
+            <div class="d-flex align-center justify-center py-4" style="gap:8px">
+              <v-icon icon="mdi-file-edit-outline" color="#1565C0" size="18" />
+              <span class="text-body-2 text-medium-emphasis">Nenhum script escrito ainda.</span>
+            </div>
+            <div class="d-flex justify-center">
+              <v-btn prepend-icon="mdi-pencil-plus-outline" variant="tonal" color="#1565C0" size="small" @click="openEditor(LEADERSHIP_AWARD)">
+                {{ $t('scripts.writeScript') }}
+              </v-btn>
+            </div>
+          </template>
+
+          <!-- Inline editor -->
+          <template v-else-if="isEditing(LEADERSHIP_AWARD)">
+            <v-textarea
+              v-model="editingDraft[LEADERSHIP_AWARD]"
+              :placeholder="$t('scripts.placeholder')"
+              rows="6"
+              auto-grow
+              variant="outlined"
+              density="comfortable"
+              class="script-textarea mb-3"
+            />
+            <div class="d-flex" style="gap:8px">
+              <v-btn
+                color="primary" size="small" variant="flat"
+                :loading="saving[LEADERSHIP_AWARD]"
+                :disabled="!editingDraft[LEADERSHIP_AWARD]?.trim()"
+                @click="handleLeadershipSubmitScript"
+              >{{ $t('scripts.submit') }}</v-btn>
+              <v-btn size="small" variant="text" @click="closeEditor(LEADERSHIP_AWARD)">{{ $t('scripts.cancel') }}</v-btn>
+            </div>
+          </template>
+
+          <!-- Script display -->
+          <template v-else>
+            <div class="d-flex align-center flex-wrap mb-3" style="gap:8px">
+              <v-chip
+                size="small"
+                :color="statusColor(leadershipScript.status)"
+                variant="flat"
+                :prepend-icon="statusIcon(leadershipScript.status)"
+                style="color:#fff"
+              >{{ $t(`scripts.status.${leadershipScript.status}`) }}</v-chip>
+              <span v-if="leadershipScript.submittedBy" class="text-caption text-medium-emphasis">
+                {{ $t('scripts.by') }} {{ leadershipScript.submittedBy }}
+              </span>
+            </div>
+
+            <div class="script-display mb-4">{{ leadershipScript.scriptText }}</div>
+
+            <div class="d-flex flex-wrap" style="gap:8px">
+              <v-btn
+                v-if="leadershipScript.status === 'accepted'"
+                size="small" variant="tonal"
+                :color="copiedAward === LEADERSHIP_AWARD ? 'success' : '#1565C0'"
+                :prepend-icon="copiedAward === LEADERSHIP_AWARD ? 'mdi-check' : 'mdi-content-copy'"
+                @click="copyScript(LEADERSHIP_AWARD, leadershipScript.scriptText)"
+              >{{ copiedAward === LEADERSHIP_AWARD ? $t('scripts.copied') : $t('scripts.copy') }}</v-btn>
+
+              <template v-if="isAdmin && leadershipScript.status === 'accepted'">
+                <v-btn size="small" variant="tonal" color="warning" prepend-icon="mdi-pencil-outline"
+                  @click="openEditor(LEADERSHIP_AWARD, leadershipScript.scriptText)">{{ $t('scripts.edit') }}</v-btn>
+                <v-btn size="small" variant="tonal" color="error" prepend-icon="mdi-arrow-u-left-top"
+                  :loading="saving[LEADERSHIP_AWARD + '_reject']"
+                  @click="handleReject(LEADERSHIP_AWARD)">{{ $t('scripts.sendBack') }}</v-btn>
+              </template>
+
+              <v-btn
+                v-if="leadershipScript.status === 'rejected'"
+                size="small" variant="tonal" color="warning" prepend-icon="mdi-pencil-outline"
+                @click="openEditor(LEADERSHIP_AWARD, leadershipScript.scriptText)">{{ $t('scripts.edit') }}</v-btn>
+
+              <template v-if="isAdmin && leadershipScript.status === 'pending'">
+                <v-btn size="small" variant="flat" color="success" prepend-icon="mdi-check-circle-outline"
+                  :loading="saving[LEADERSHIP_AWARD + '_accept']"
+                  @click="handleAccept(LEADERSHIP_AWARD)">{{ $t('scripts.accept') }}</v-btn>
+                <v-btn size="small" variant="flat" color="error" prepend-icon="mdi-arrow-u-left-top"
+                  :loading="saving[LEADERSHIP_AWARD + '_reject']"
+                  @click="handleReject(LEADERSHIP_AWARD)">{{ $t('scripts.sendBack') }}</v-btn>
+              </template>
+            </div>
+          </template>
+
+        </v-card-text>
+      </v-card>
+
+      <!-- ══════════════════════════════════════════════════════════════════ -->
       <!-- NOMINATION-BASED WINNERS                                          -->
       <!-- ══════════════════════════════════════════════════════════════════ -->
 
@@ -697,7 +885,7 @@ const eventStore = useEventStore();
 const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 const { groupedAwards, loading: awardsLoading, refreshing: awardsRefreshing } = useAwards();
-const { scriptByAward, impactScript, inspireScript, loading: scriptsLoading, refreshing: scriptsRefreshing, submit, resubmit, updateWinner, accept, reject } = useScripts();
+const { scriptByAward, impactScript, inspireScript, leadershipScript, loading: scriptsLoading, refreshing: scriptsRefreshing, submit, resubmit, updateWinner, accept, reject } = useScripts();
 const { teams, loading: teamsLoading } = useTeams();
 
 const loading    = computed(() => awardsLoading.value || scriptsLoading.value);
@@ -846,6 +1034,51 @@ const handleInspireSubmitScript = async () => {
   }
 };
 
+// ── FIRST Leadership Award (FTC): free-text winner ───────────────────────────
+const leadershipForm          = reactive({ studentName: "", teamNumber: "" });
+const savingLeadership        = ref(false);
+const editingLeadershipWinner = ref(false);
+const leadershipWinnerName    = ref("");
+const leadershipWinnerTeam    = ref("");
+const savingLeadershipWinner  = ref(false);
+
+const LEADERSHIP_AWARD = "FIRST Leadership Award";
+
+const handleLeadershipDeclare = async () => {
+  if (!leadershipForm.studentName.trim()) return;
+  savingLeadership.value = true;
+  try {
+    await submit(LEADERSHIP_AWARD, leadershipForm.teamNumber.trim() || "—", leadershipForm.studentName.trim(), "");
+    leadershipForm.studentName = "";
+    leadershipForm.teamNumber  = "";
+  } finally {
+    savingLeadership.value = false;
+  }
+};
+
+const handleLeadershipUpdateWinner = async () => {
+  if (!leadershipWinnerName.value.trim() || !leadershipScript.value) return;
+  savingLeadershipWinner.value = true;
+  try {
+    await updateWinner(leadershipScript.value.idScripts, leadershipWinnerTeam.value.trim() || "—", leadershipWinnerName.value.trim());
+    editingLeadershipWinner.value = false;
+  } finally {
+    savingLeadershipWinner.value = false;
+  }
+};
+
+const handleLeadershipSubmitScript = async () => {
+  const text = editingDraft[LEADERSHIP_AWARD]?.trim();
+  if (!text || !leadershipScript.value) return;
+  saving[LEADERSHIP_AWARD] = true;
+  try {
+    await resubmit(leadershipScript.value.idScripts, text);
+    closeEditor(LEADERSHIP_AWARD);
+  } finally {
+    saving[LEADERSHIP_AWARD] = false;
+  }
+};
+
 // ── Impact Award: submit script (when winner is declared but script is empty) ─
 const handleImpactSubmitScript = async () => {
   const text = editingDraft["Impact Award"]?.trim();
@@ -913,11 +1146,12 @@ const exportPdf = () => {
   pdfLoading.value = true;
   try {
     generatePdf({
-      specialScript: isFTC.value ? inspireScript.value : impactScript.value,
-      specialName:   isFTC.value ? "Inspire Award" : "Impact Award",
-      winners:       winners.value,
-      scriptByAward: scriptByAward.value,
-      isFTC:         isFTC.value,
+      specialScript:    isFTC.value ? inspireScript.value : impactScript.value,
+      specialName:      isFTC.value ? "Inspire Award" : "Impact Award",
+      leadershipScript: isFTC.value ? leadershipScript.value : null,
+      winners:          winners.value,
+      scriptByAward:    scriptByAward.value,
+      isFTC:            isFTC.value,
     });
   } finally {
     pdfLoading.value = false;
@@ -960,7 +1194,8 @@ const statusIcon = (status) => {
 .impact-card.border-none { border-left-color: #B8860B; }
 
 /* ── Inspire Award card extra accent ───────────────────────────────────────── */
-.inspire-card.border-none { border-left-color: #5C2D91; }
+.inspire-card.border-none    { border-left-color: #5C2D91; }
+.leadership-card.border-none { border-left-color: #1565C0; }
 
 .refresh-bar {
   position: sticky;
