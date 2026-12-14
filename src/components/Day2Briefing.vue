@@ -570,7 +570,7 @@ const matchCount = (team, currentAwardName) => {
 const PARTIAL_PALETTE = [
   'rgba(76,  175, 80,  0.20)', // green
   'rgba(156,  39, 176, 0.18)', // purple
-  'rgba(255, 152,  0,  0.20)', // orange
+  'rgba(30,  136, 229, 0.20)', // blue
   'rgba(0,   188, 212, 0.18)', // cyan
   'rgba(233,  30,  99, 0.18)', // pink
   'rgba(121,  85,  72, 0.18)', // brown
