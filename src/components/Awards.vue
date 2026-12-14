@@ -231,22 +231,20 @@
           <v-card-title class="headline">{{ currentAward?.name }}</v-card-title>
           <v-card-subtitle>{{ `${currentTeam.teamName} - ${currentTeam.teamNumber}` }}</v-card-subtitle>
 
-          <!-- Inspire Award (FTC): show team's nominations & placements in other awards -->
+          <!-- Inspire Award (FTC): show team's rank within each award -->
           <v-card-text v-if="isFTC && currentAward?.name === 'Inspire Award'">
-            <div class="text-caption text-disabled mb-2">Indicações e colocações:</div>
+            <div class="text-caption text-disabled mb-2">Ranking por prêmio:</div>
             <div class="d-flex flex-wrap" style="gap:6px">
               <v-chip
                 v-for="entry in currentTeamAwardSummary"
                 :key="entry.awardName"
-                :color="entry.placement === 1 ? 'amber-darken-2' : entry.placement === 2 ? 'grey' : entry.placement === 3 ? 'brown-lighten-1' : 'primary'"
-                :variant="entry.placement ? 'flat' : 'tonal'"
+                :color="entry.rank === 1 ? 'amber-darken-2' : entry.rank === 2 ? 'blue-darken-1' : 'grey'"
+                variant="flat"
                 size="small"
+                style="color:#fff"
               >
-                <v-icon v-if="entry.placement === 1" start size="12">mdi-trophy</v-icon>
-                <v-icon v-else-if="entry.placement === 2" start size="12">mdi-medal</v-icon>
-                <v-icon v-else-if="entry.placement === 3" start size="12">mdi-medal-outline</v-icon>
                 {{ entry.shortName }}
-                <span v-if="entry.placement" class="ml-1 font-weight-bold">{{ entry.placement }}º</span>
+                <span class="ml-1 font-weight-bold">{{ entry.rank }}º/{{ entry.total }}</span>
               </v-chip>
             </div>
           </v-card-text>
@@ -487,7 +485,7 @@ const allowedPlacements = computed(() => {
 });
 
 // A215: true if this team has a placement in any OTHER award
-// For Inspire dialog: list all awards this team appears in with their placement
+// For Inspire dialog: list all awards this team appears in with their sort_order (rank)
 const SHORT_NAMES = {
   'Innovate Award': 'Innovate', 'Design Award': 'Design', 'Control Award': 'Control',
   'Connect Award': 'Connect',  'Reach Award': 'Reach',   'Sustain Award': 'Sustain',
@@ -501,10 +499,16 @@ const currentTeamAwardSummary = computed(() => {
     if (group.name === 'Inspire Award') continue;
     const entry = group.teams.find((t) => t.Teams_idTeams === teamId);
     if (entry) {
+      // rank = position in the sorted list (1-based)
+      const rank = group.teams
+        .slice()
+        .sort((a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999))
+        .findIndex((t) => t.Teams_idTeams === teamId) + 1;
       result.push({
         awardName: group.name,
         shortName: SHORT_NAMES[group.name] ?? group.name,
-        placement: entry.placement ?? null,
+        rank,
+        total: group.teams.length,
       });
     }
   }
