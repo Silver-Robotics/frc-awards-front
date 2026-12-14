@@ -486,7 +486,9 @@ const displayAward = (award) => {
 const openDialog = (team, award) => {
   currentTeam.value  = team;
   currentAward.value = award;
-  dialog.value = !!team.motive;
+  // FTC: always open the dialog (placement selector doesn't need motive)
+  // FRC: open only when motive exists (nomination card)
+  dialog.value = isFTC.value ? true : !!team.motive;
 };
 
 // ── Edit helpers ──────────────────────────────────────────────────────────────

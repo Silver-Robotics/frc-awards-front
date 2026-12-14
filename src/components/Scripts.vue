@@ -885,7 +885,7 @@ const eventStore = useEventStore();
 const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 const { groupedAwards, loading: awardsLoading, refreshing: awardsRefreshing } = useAwards();
-const { scriptByAward, impactScript, inspireScript, leadershipScript, loading: scriptsLoading, refreshing: scriptsRefreshing, submit, resubmit, updateWinner, accept, reject } = useScripts();
+const { scriptByAward, impactScript, inspireScript, leadershipScript, loading: scriptsLoading, refreshing: scriptsRefreshing, submit, resubmit, updateWinner, accept, reject, syncPlacementForWinner } = useScripts();
 const { teams, loading: teamsLoading } = useTeams();
 
 const loading    = computed(() => awardsLoading.value || scriptsLoading.value);
@@ -999,6 +999,8 @@ const handleInspireDeclare = async () => {
       inspireForm.selectedTeam.text,
       inspireForm.scriptText.trim()
     );
+    // Mirror placement to Awards table so A215 "already placed" indicator shows
+    await syncPlacementForWinner(inspireForm.selectedTeam.value, "Inspire Award", 1);
     inspireForm.selectedTeam = null;
     inspireForm.scriptText   = "";
   } finally {
@@ -1015,6 +1017,8 @@ const handleInspireUpdateWinner = async () => {
       String(inspireWinnerTeam.value.value),
       inspireWinnerTeam.value.text
     );
+    // Keep Awards placement in sync when winner is changed
+    await syncPlacementForWinner(inspireWinnerTeam.value.value, "Inspire Award", 1);
     editingInspireWinner.value = false;
     inspireWinnerTeam.value    = null;
   } finally {

@@ -60,6 +60,23 @@ export function useScripts() {
 
   const eventHeaders = () => ({ eventCode: eventStore.selectedEvent?.value });
 
+  // When an Inspire (or similar manual-declared) winner is set, also mirror
+  // their placement into the Awards table so A215 enforcement runs and other
+  // award groups show them as already-placed.
+  const syncPlacementForWinner = async (teamId, awardName, placement) => {
+    if (!teamId || !awardName) return;
+    const year = eventStore.selectedEvent?.year ?? new Date().getFullYear();
+    try {
+      await api.apiRequest("awards/awarded", {
+        method: "PUT",
+        headers: { eventCode: eventStore.selectedEvent?.value, year },
+        body: JSON.stringify({ id: teamId, award: awardName, placement }),
+      });
+    } catch {
+      // non-fatal: Awards sync is best-effort
+    }
+  };
+
   const submit = async (awardName, teamNumber, teamName, scriptText) => {
     await api.apiRequest("scripts", {
       method: "POST",
@@ -95,5 +112,5 @@ export function useScripts() {
     await load();
   };
 
-  return { scripts, scriptByAward, impactScript, inspireScript, leadershipScript, loading, refreshing, load, submit, resubmit, updateWinner, accept, reject };
+  return { scripts, scriptByAward, impactScript, inspireScript, leadershipScript, loading, refreshing, load, submit, resubmit, updateWinner, accept, reject, syncPlacementForWinner };
 }
