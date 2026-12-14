@@ -363,7 +363,7 @@ const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 const thinkAward    = computed(() => groupedAwards.value.find(a => a.name === 'Think Award') ?? null);
 const nonThinkAwards = computed(() => {
   const awards = groupedAwards.value.filter(a => a.name !== 'Think Award' && a.name !== 'Inspire Award');
-  if (selectedAwards.value.length < 2) return awards;
+  if (selectedAwards.value.length === 0) return awards;
   // Selected awards first, then the rest (each group preserves ceremony order internally)
   const selected = awards.filter(a => isSelected(a.name));
   const rest     = awards.filter(a => !isSelected(a.name));
@@ -549,9 +549,9 @@ const teamsInAward = computed(() => {
   return map;
 });
 
-// Card-level: dim cards NOT in the selection when 2+ selected
+// Card-level: dim cards NOT in the selection when 1+ selected
 const cardHighlightClass = (awardName) => {
-  if (selectedAwards.value.length < 2) return "";
+  if (selectedAwards.value.length === 0) return "";
   return isSelected(awardName) ? "" : "card-dimmed";
 };
 
