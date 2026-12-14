@@ -126,20 +126,52 @@
           <td>{{ item.text }}</td>
           <td>{{ item.value }}</td>
           <td>{{ item.school }}</td>
+          <td v-if="isAdmin" @click.stop>
+            <v-btn
+              icon="mdi-delete-outline"
+              size="x-small"
+              variant="text"
+              color="error"
+              density="compact"
+              @click="confirmDelete(item)"
+            />
+          </td>
         </tr>
       </template>
     </v-data-table>
+
+    <!-- Delete confirmation dialog -->
+    <v-dialog v-model="deleteDialog" max-width="400" persistent>
+      <v-card>
+        <v-card-title class="text-h6 pt-4 px-4">Remover time?</v-card-title>
+        <v-card-text class="px-4">
+          Isso vai remover <strong>#{{ teamToDelete?.value }} — {{ teamToDelete?.text }}</strong>
+          do evento, incluindo todas as suas indicações. Esta ação não pode ser desfeita.
+        </v-card-text>
+        <v-card-actions class="px-4 pb-4" style="gap:8px">
+          <v-spacer />
+          <v-btn variant="text" @click="deleteDialog = false">Cancelar</v-btn>
+          <v-btn color="error" variant="flat" :loading="deleting" @click="deleteTeam">Remover</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useAuth0 } from "@auth0/auth0-vue";
 import { useApi } from "@/composables/useApi";
 import { useEventStore } from "@/stores/eventStore";
 import { useTeams } from "@/composables/useTeams";
 import { useSeasonLogo } from "@/composables/useSeasonLogo";
 const { seasonLogo: standardImg } = useSeasonLogo();
+
+const { user } = useAuth0();
+const isAdmin = computed(() =>
+  (user.value?.["https://myapp.example.com/roles"] ?? []).includes("admin")
+);
 
 const { apiRequest } = useApi();
 const eventStore = useEventStore();
@@ -149,14 +181,18 @@ const dialog      = ref(false);
 const selectedTeam = ref(null);
 const event       = ref(null);
 
-const { teams, loading } = useTeams();
+const { teams, loading, refresh: refreshTeams } = useTeams();
 
-const headers = computed(() => [
-  { title: t("listTeams.headers.state"),      value: "state" },
-  { title: t("listTeams.headers.name"),       value: "text" },
-  { title: t("listTeams.headers.teamNumber"), value: "value" },
-  { title: t("listTeams.headers.school"),     value: "school" },
-]);
+const headers = computed(() => {
+  const cols = [
+    { title: t("listTeams.headers.state"),      value: "state" },
+    { title: t("listTeams.headers.name"),       value: "text" },
+    { title: t("listTeams.headers.teamNumber"), value: "value" },
+    { title: t("listTeams.headers.school"),     value: "school" },
+  ];
+  if (isAdmin.value) cols.push({ title: "", value: "_delete", sortable: false, width: "48px" });
+  return cols;
+});
 
 const openDialog = (item) => {
   // find the full team record from useTeams so imageLink is available
@@ -177,6 +213,34 @@ const fetchEvent = async () => {
 };
 
 watch(() => eventStore.selectedEvent, fetchEvent, { immediate: true });
+
+// ── Delete team (admin only) ──────────────────────────────────────────────────
+const deleteDialog  = ref(false);
+const teamToDelete  = ref(null);
+const deleting      = ref(false);
+
+const confirmDelete = (item) => {
+  teamToDelete.value = item;
+  deleteDialog.value = true;
+};
+
+const deleteTeam = async () => {
+  if (!teamToDelete.value) return;
+  deleting.value = true;
+  try {
+    await apiRequest(`teams/${teamToDelete.value.value}`, {
+      method: "DELETE",
+      headers: { eventCode: eventStore.selectedEvent?.value },
+    });
+    deleteDialog.value = false;
+    teamToDelete.value = null;
+    await refreshTeams();
+  } catch (err) {
+    console.error("Delete failed:", err);
+  } finally {
+    deleting.value = false;
+  }
+};
 </script>
 
 <style scoped>
