@@ -47,6 +47,47 @@
       </v-alert>
 
       <template v-else>
+
+        <!-- Award intersection filter -->
+        <v-card variant="outlined" class="mb-4 pa-3">
+          <div class="d-flex align-center mb-2" style="gap:8px">
+            <v-icon icon="mdi-filter-outline" size="16" color="grey-darken-1" />
+            <span class="text-caption font-weight-medium text-grey-darken-1" style="text-transform:uppercase;letter-spacing:.06em">
+              Destaque por prêmios em comum
+            </span>
+            <v-chip
+              v-if="selectedAwards.length > 0"
+              size="x-small"
+              variant="tonal"
+              color="warning"
+              prepend-icon="mdi-close"
+              style="cursor:pointer"
+              @click="clearAwardFilter"
+            >
+              Limpar ({{ selectedAwards.length }})
+            </v-chip>
+          </div>
+          <div class="d-flex flex-wrap" style="gap:6px">
+            <v-chip
+              v-for="award in allFtcAwardNames"
+              :key="award"
+              size="small"
+              :variant="isSelected(award) ? 'flat' : 'tonal'"
+              :color="ftcChipColor(award)"
+              label
+              style="cursor:pointer"
+              @click="toggleAwardFilter(award)"
+            >
+              <v-icon v-if="isSelected(award)" start icon="mdi-check" size="13" />
+              {{ award }}
+            </v-chip>
+          </div>
+          <div v-if="selectedAwards.length >= 2" class="mt-2 text-caption text-medium-emphasis">
+            <v-icon icon="mdi-star" size="13" color="warning" class="mr-1" />
+            Times indicados em <strong>todos</strong> os prêmios selecionados ficam destacados
+          </div>
+        </v-card>
+
         <!-- Think Award — documentation/portfolio, distinct highlight -->
         <div v-if="thinkAward" class="mb-4">
           <div class="ftc-section-label mb-2">
@@ -71,7 +112,9 @@
                 v-for="(team, idx) in thinkAward.teams"
                 :key="team.Teams_idTeams"
                 class="team-row mb-1"
+                :class="ftcTeamHighlightClass(team, 'Think Award')"
               >
+                <v-icon v-if="isFtcHighlighted(team, 'Think Award')" icon="mdi-star" size="13" color="warning" class="mr-1" />
                 <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
                 <span v-if="team.placement" class="mr-1">{{ placementIcon(team.placement) }}</span>
                 <strong class="team-number">{{ team.teamNumber }}</strong>
@@ -110,7 +153,9 @@
                   v-for="(team, idx) in award.teams"
                   :key="team.Teams_idTeams"
                   class="team-row mb-1"
+                  :class="ftcTeamHighlightClass(team, award.name)"
                 >
+                  <v-icon v-if="isFtcHighlighted(team, award.name)" icon="mdi-star" size="13" color="warning" class="mr-1" />
                   <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
                   <span v-if="team.placement" class="mr-1">{{ placementIcon(team.placement) }}</span>
                   <strong class="team-number">{{ team.teamNumber }}</strong>
@@ -310,7 +355,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { usePairs } from "@/composables/usePairs";
 import { useAwardGroups } from "@/composables/useAwardGroups";
@@ -451,6 +496,82 @@ const buildGroup = (letter, pairType) => {
   };
 };
 
+// ── Award intersection highlight filter (FTC only) ────────────────────────────
+const storageKey = computed(() =>
+  `ftc-award-highlight-${eventStore.selectedEvent?.value ?? "default"}-${eventStore.selectedYear ?? ""}`
+);
+const selectedAwards = ref([]);
+
+watch(storageKey, (key) => {
+  try {
+    const saved = localStorage.getItem(key);
+    selectedAwards.value = saved ? JSON.parse(saved) : [];
+  } catch {
+    selectedAwards.value = [];
+  }
+}, { immediate: true });
+
+const saveFilter = () => localStorage.setItem(storageKey.value, JSON.stringify(selectedAwards.value));
+
+const isSelected = (award) => selectedAwards.value.includes(award);
+
+const toggleAwardFilter = (award) => {
+  const idx = selectedAwards.value.indexOf(award);
+  if (idx >= 0) selectedAwards.value.splice(idx, 1);
+  else selectedAwards.value.push(award);
+  saveFilter();
+};
+
+const clearAwardFilter = () => {
+  selectedAwards.value = [];
+  localStorage.removeItem(storageKey.value);
+};
+
+// All award names present in this event (preserves canonical order)
+const FTC_AWARD_ORDER = [
+  "Think Award","Innovate Award","Design Award","Motivate Award",
+  "Control Award","Connect Award","Reach Award","Sustain Award","Judges Award",
+];
+const allFtcAwardNames = computed(() => {
+  const present = new Set(groupedAwards.value.map((g) => g.name));
+  const ordered = FTC_AWARD_ORDER.filter((a) => present.has(a));
+  // Any extra awards not in the canonical list go at the end
+  for (const g of groupedAwards.value) {
+    if (!ordered.includes(g.name) && g.name !== "Inspire Award") ordered.push(g.name);
+  }
+  return ordered;
+});
+
+const FTC_CHIP_COLORS = {
+  "Think Award": "blue", "Innovate Award": "orange", "Design Award": "pink",
+  "Motivate Award": "green", "Control Award": "indigo", "Connect Award": "cyan",
+  "Reach Award": "teal", "Sustain Award": "deep-purple", "Judges Award": "grey",
+};
+const ftcChipColor = (name) => FTC_CHIP_COLORS[name] ?? "primary";
+
+// teamsInAward: set of Teams_idTeams for a given award name
+const teamsInAward = computed(() => {
+  const map = new Map();
+  for (const g of groupedAwards.value) {
+    map.set(g.name, new Set(g.teams.map((t) => t.Teams_idTeams)));
+  }
+  return map;
+});
+
+const isFtcHighlighted = (team, currentAwardName) => {
+  if (selectedAwards.value.length < 2) return false;
+  // Team must be in ALL selected awards
+  return selectedAwards.value.every((a) => {
+    if (a === currentAwardName) return true;
+    return (teamsInAward.value.get(a) ?? new Set()).has(team.Teams_idTeams);
+  });
+};
+
+const ftcTeamHighlightClass = (team, currentAwardName) => {
+  if (selectedAwards.value.length < 2) return "";
+  return isFtcHighlighted(team, currentAwardName) ? "team-row-highlighted" : "team-row-dimmed";
+};
+
 const groups = computed(() => {
   const candidates = [
     buildGroup('A', 'mci'),
@@ -563,4 +684,14 @@ const groups = computed(() => {
 }
 
 .font-weight-semibold { font-weight: 600; }
+
+.team-row-highlighted {
+  background-color: rgba(255, 193, 7, 0.22) !important;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.team-row-dimmed {
+  opacity: 0.3;
+}
 </style>
