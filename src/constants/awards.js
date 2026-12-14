@@ -55,11 +55,16 @@ export const FTC_THINK_AWARD  = 'Think Award';
 export const FTC_INSPIRE_AWARD = 'Inspire Award';
 export const FTC_JUDGES_CHOICE = "Judges' Choice Award";
 
+// Ceremony order (last → first announced, so the most prestigious is last)
 export const FTC_ALL_AWARDS = [
   FTC_INSPIRE_AWARD,
   FTC_THINK_AWARD,
-  ...FTC_MCI_AWARDS,
-  ...FTC_TA_AWARDS,
+  'Connect Award',
+  'Sustain Award',
+  'Innovate Award',
+  'Control Award',
+  'Reach Award',
+  'Design Award',
   FTC_JUDGES_CHOICE,
 ];
 

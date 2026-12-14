@@ -3,6 +3,7 @@ import { useApi } from "@/composables/useApi";
 import { useEventStore } from "@/stores/eventStore";
 import { useSocket } from "@/composables/useSocket";
 import { useTeams } from "@/composables/useTeams";
+import { FTC_ALL_AWARDS } from "@/constants/awards";
 
 /**
  * Fetches and groups awards for the selected event.
@@ -54,7 +55,17 @@ export function useAwards() {
         grouped[item.awardName].teams.push(item);
       });
 
-      groupedAwards.value = Object.values(grouped);
+      const isFtc = eventStore.selectedEvent?.program === "ftc";
+      if (isFtc) {
+        // Sort by ceremony order; unknown awards go at the end
+        groupedAwards.value = Object.values(grouped).sort((a, b) => {
+          const ia = FTC_ALL_AWARDS.indexOf(a.name);
+          const ib = FTC_ALL_AWARDS.indexOf(b.name);
+          return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+        });
+      } else {
+        groupedAwards.value = Object.values(grouped);
+      }
     } catch (err) {
       error.value = err.message;
     } finally {

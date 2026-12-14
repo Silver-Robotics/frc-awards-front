@@ -355,13 +355,20 @@ import { useAwardGroups } from "@/composables/useAwardGroups";
 import { useAwards } from "@/composables/useAwards";
 import { useBriefingPdf } from "@/composables/useBriefingPdf";
 import { useEventStore } from "@/stores/eventStore";
-import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
+import { MCI_AWARDS, TA_AWARDS, FTC_ALL_AWARDS } from "@/constants/awards";
 
 const eventStore = useEventStore();
 const isFTC = computed(() => eventStore.selectedEvent?.program === "ftc");
 
 const thinkAward    = computed(() => groupedAwards.value.find(a => a.name === 'Think Award') ?? null);
-const nonThinkAwards = computed(() => groupedAwards.value.filter(a => a.name !== 'Think Award' && a.name !== 'Inspire Award'));
+const nonThinkAwards = computed(() => {
+  const awards = groupedAwards.value.filter(a => a.name !== 'Think Award' && a.name !== 'Inspire Award');
+  if (selectedAwards.value.length < 2) return awards;
+  // Selected awards first, then the rest (each group preserves ceremony order internally)
+  const selected = awards.filter(a => isSelected(a.name));
+  const rest     = awards.filter(a => !isSelected(a.name));
+  return [...selected, ...rest];
+});
 
 const placementIcon = (p) => ({ 1: '🥇', 2: '🥈', 3: '🥉' }[p] ?? '');
 
@@ -520,19 +527,10 @@ const clearAwardFilter = () => {
   localStorage.removeItem(storageKey.value);
 };
 
-// All award names present in this event (preserves canonical order)
-const FTC_AWARD_ORDER = [
-  "Think Award","Innovate Award","Design Award","Motivate Award",
-  "Control Award","Connect Award","Reach Award","Sustain Award","Judges Award",
-];
+// Award filter chips — ceremony order, exclude Inspire (handled separately above)
 const allFtcAwardNames = computed(() => {
   const present = new Set(groupedAwards.value.map((g) => g.name));
-  const ordered = FTC_AWARD_ORDER.filter((a) => present.has(a));
-  // Any extra awards not in the canonical list go at the end
-  for (const g of groupedAwards.value) {
-    if (!ordered.includes(g.name) && g.name !== "Inspire Award") ordered.push(g.name);
-  }
-  return ordered;
+  return FTC_ALL_AWARDS.filter((a) => present.has(a) && a !== 'Inspire Award');
 });
 
 const FTC_CHIP_COLORS = {
