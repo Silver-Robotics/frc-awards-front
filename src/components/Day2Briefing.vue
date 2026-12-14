@@ -113,6 +113,7 @@
                 :key="team.Teams_idTeams"
                 class="team-row mb-1"
                 :class="ftcTeamHighlightClass(team, 'Think Award')"
+                :style="ftcTeamBg(team, 'Think Award') ? { backgroundColor: ftcTeamBg(team, 'Think Award') } : {}"
               >
                 <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
                 <strong class="team-number">{{ team.teamNumber }}</strong>
@@ -152,6 +153,7 @@
                   :key="team.Teams_idTeams"
                   class="team-row mb-1"
                   :class="ftcTeamHighlightClass(team, award.name)"
+                  :style="ftcTeamBg(team, award.name) ? { backgroundColor: ftcTeamBg(team, award.name) } : {}"
                 >
                   <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
                   <strong class="team-number">{{ team.teamNumber }}</strong>
@@ -564,15 +566,46 @@ const matchCount = (team, currentAwardName) => {
   }).length;
 };
 
-// Team-level: graduated highlight based on how many selected awards the team is in
-const ftcTeamHighlightClass = (team, currentAwardName) => {
-  if (selectedAwards.value.length < 2) return "";
-  if (!isSelected(currentAwardName)) return "";
-  const count = matchCount(team, currentAwardName);
-  const needed = selectedAwards.value.length - 1; // other selected awards besides this one
-  if (count === needed) return "team-match-full";   // in ALL selected awards
-  if (count > 0)        return "team-match-partial"; // in some, but not all
-  return "team-row-dimmed";                          // only in this card
+// Palette for partial-match combos — each distinct combo gets its own color
+const PARTIAL_PALETTE = [
+  'rgba(76,  175, 80,  0.20)', // green
+  'rgba(156,  39, 176, 0.18)', // purple
+  'rgba(255, 152,  0,  0.20)', // orange
+  'rgba(0,   188, 212, 0.18)', // cyan
+  'rgba(233,  30,  99, 0.18)', // pink
+  'rgba(121,  85,  72, 0.18)', // brown
+];
+
+const _hash = (s) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+  return h;
+};
+
+// Sorted list of ALL selected awards the team appears in (unique key per combo)
+const teamComboKey = (team, currentAwardName) =>
+  selectedAwards.value
+    .filter((a) => a === currentAwardName || (teamsInAward.value.get(a) ?? new Set()).has(team.Teams_idTeams))
+    .sort()
+    .join('|');
+
+// Background color for a team row — null means no highlight (default look)
+const ftcTeamBg = (team, awardName) => {
+  if (!isSelected(awardName)) return null;
+  const count = matchCount(team, awardName);
+  if (count === 0) return null;                                    // only in this card → normal
+  if (count === selectedAwards.value.length - 1)
+    return 'rgba(255, 193, 7, 0.22)';                             // all selected → amber
+  const key = teamComboKey(team, awardName);
+  return PARTIAL_PALETTE[_hash(key) % PARTIAL_PALETTE.length];   // partial → combo color
+};
+
+// CSS class only controls font-weight (bg comes from inline style)
+const ftcTeamHighlightClass = (team, awardName) => {
+  if (selectedAwards.value.length < 2 || !isSelected(awardName)) return "";
+  const count = matchCount(team, awardName);
+  if (count === 0) return "";
+  return count === selectedAwards.value.length - 1 ? "team-match-full" : "team-match-partial";
 };
 
 const groups = computed(() => {
@@ -689,19 +722,13 @@ const groups = computed(() => {
 .font-weight-semibold { font-weight: 600; }
 
 .team-match-full {
-  background-color: rgba(255, 193, 7, 0.22) !important;
   border-radius: 4px;
   font-weight: 700;
 }
 
 .team-match-partial {
-  background-color: rgba(66, 165, 245, 0.14) !important;
   border-radius: 4px;
   font-weight: 500;
-}
-
-.team-row-dimmed {
-  opacity: 0.45;
 }
 
 .card-dimmed {
