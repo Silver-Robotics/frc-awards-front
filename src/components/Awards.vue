@@ -612,8 +612,9 @@ const deleteAward = async (team, award) => {
 .place-3rd { background: #FBE9E7; border-left: 4px solid #A05C2C; }
 
 .a215-warning {
-  background: #fff3e0;
-  border-left: 4px solid #FF6D00;
+  background: #ef9a9a;
+  border-left: 4px solid #c62828;
+  opacity: 0.82;
 }
 
 .placement-badge { font-size: 1.1em; }
