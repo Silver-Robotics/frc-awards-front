@@ -26,7 +26,7 @@
           </v-chip>
           <v-spacer />
           <v-chip
-            v-if="selectedAwards.size > 0"
+            v-if="selectedAwards.length > 0"
             size="small"
             variant="tonal"
             color="warning"
@@ -35,7 +35,7 @@
             style="cursor:pointer"
             @click="clearAwardFilter"
           >
-            {{ selectedAwards.size }} selecionado{{ selectedAwards.size > 1 ? 's' : '' }}
+            {{ selectedAwards.length }} selecionado{{ selectedAwards.length > 1 ? 's' : '' }}
           </v-chip>
         </v-card-title>
 
@@ -45,19 +45,19 @@
             v-for="award in allFtcAwards"
             :key="award"
             location="top"
-            :text="selectedAwards.has(award) ? 'Remover filtro' : 'Filtrar por este prêmio'"
+            :text="isSelected(award) ? 'Remover filtro' : 'Filtrar por este prêmio'"
           >
             <template #activator="{ props }">
               <v-chip
                 v-bind="props"
                 size="small"
-                :variant="selectedAwards.has(award) ? 'flat' : 'tonal'"
+                :variant="isSelected(award) ? 'flat' : 'tonal'"
                 :color="ftcAwardColor(award)"
                 label
                 style="cursor:pointer"
                 @click="toggleAwardFilter(award)"
               >
-                <v-icon v-if="selectedAwards.has(award)" start icon="mdi-check" size="14" />
+                <v-icon v-if="isSelected(award)" start icon="mdi-check" size="14" />
                 {{ award }}
               </v-chip>
             </template>
@@ -98,7 +98,7 @@
                     v-for="award in row.awards"
                     :key="award"
                     size="small"
-                    :variant="selectedAwards.has(award) ? 'flat' : 'tonal'"
+                    :variant="isSelected(award) ? 'flat' : 'tonal'"
                     :color="ftcAwardColor(award)"
                     label
                   >
@@ -355,34 +355,36 @@ const storageKey = computed(() =>
   `ftc-award-highlight-${eventStore.selectedEvent?.value ?? "default"}-${eventStore.selectedYear ?? ""}`
 );
 
-const selectedAwards = ref(new Set());
+// Array-based selection (fully reactive with Vue)
+const selectedAwards = ref([]);
 
 // Load from localStorage when event changes
 watch(storageKey, (key) => {
   try {
     const saved = localStorage.getItem(key);
-    selectedAwards.value = saved ? new Set(JSON.parse(saved)) : new Set();
+    selectedAwards.value = saved ? JSON.parse(saved) : [];
   } catch {
-    selectedAwards.value = new Set();
+    selectedAwards.value = [];
   }
 }, { immediate: true });
 
 const saveFilter = () => {
-  localStorage.setItem(storageKey.value, JSON.stringify([...selectedAwards.value]));
+  localStorage.setItem(storageKey.value, JSON.stringify(selectedAwards.value));
 };
 
 const toggleAwardFilter = (award) => {
-  const next = new Set(selectedAwards.value);
-  if (next.has(award)) next.delete(award);
-  else next.add(award);
-  selectedAwards.value = next;
+  const idx = selectedAwards.value.indexOf(award);
+  if (idx >= 0) selectedAwards.value.splice(idx, 1);
+  else selectedAwards.value.push(award);
   saveFilter();
 };
 
 const clearAwardFilter = () => {
-  selectedAwards.value = new Set();
+  selectedAwards.value = [];
   localStorage.removeItem(storageKey.value);
 };
+
+const isSelected = (award) => selectedAwards.value.includes(award);
 
 const { pairs, loading: loadingPairs }               = usePairs();
 const { getGroup, setGroup, saving, loading: loadingGroups } = useAwardGroups();
@@ -414,12 +416,12 @@ const allFtcAwards = computed(() => {
 });
 
 const isHighlighted = (row) => {
-  if (selectedAwards.value.size < 2) return false;
-  return [...selectedAwards.value].every((a) => row.awards.includes(a));
+  if (selectedAwards.value.length < 2) return false;
+  return selectedAwards.value.every((a) => row.awards.includes(a));
 };
 
 const rowHighlightClass = (row) => {
-  if (selectedAwards.value.size < 2) return "";
+  if (selectedAwards.value.length < 2) return "";
   return isHighlighted(row) ? "row-highlighted" : "row-dimmed";
 };
 
