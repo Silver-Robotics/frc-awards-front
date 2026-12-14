@@ -3,7 +3,7 @@
     <!-- Image dialog -->
     <v-dialog v-model="dialog" max-width="400">
       <v-card>
-        <v-img v-if="teams.length > 0" :src="teamImageSrc" max-height="300" contain />
+        <v-img v-if="teams.length > 0" :src="teamImageSrc" max-height="300" :cover="teamHasPhoto" :contain="!teamHasPhoto" :style="!teamHasPhoto ? 'background:#f5f5f5; padding:16px' : ''" />
       </v-card>
     </v-dialog>
 
@@ -90,7 +90,7 @@ const dialog = ref(false);
 const selectedIndex = ref(0);
 
 const { teams, loading } = useTeams();
-const { teamImageSrc } = useTeamImage(teams, selectedIndex);
+const { teamImageSrc, teamHasPhoto } = useTeamImage(teams, selectedIndex);
 
 // Coerce API integers/strings to real booleans for v-checkbox
 watch(teams, (newTeams) => {

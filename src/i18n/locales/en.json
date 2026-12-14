@@ -20,7 +20,7 @@
       "addPhoto": "Add Photo",
       "listTeams": "Team List",
       "nominateTeam": "Nominate Teams",
-      "day2": "Day 2 — Briefing",
+      "day2": "Reassessment",
       "nonNominated": "Non-nominated Teams",
       "visits": "Visits",
       "awards": "Nominations",
@@ -238,7 +238,7 @@
     }
   },
   "day2Briefing": {
-    "title": "Day 2 Briefing",
+    "title": "Reassessment",
     "reload": "Refresh",
     "downloadPdf": "Download PDF",
     "notConfigured": "Configure pairs (MCI/TA types), judge roles (A/B/C/D), and the Day-2 matrix in the Dashboard before using this screen.",

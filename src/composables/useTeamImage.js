@@ -10,5 +10,8 @@ export function useTeamImage(teams, index) {
     return team.imageLink || seasonLogo.value;
   });
 
-  return { teamImageSrc };
+  // true when showing a real photo (use cover), false for the season logo (use contain)
+  const teamHasPhoto = computed(() => !!teams.value[index.value]?.imageLink);
+
+  return { teamImageSrc, teamHasPhoto };
 }

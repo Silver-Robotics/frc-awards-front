@@ -20,7 +20,7 @@
       "addPhoto": "Agregar foto",
       "listTeams": "Lista de equipos",
       "nominateTeam": "Nominar equipos",
-      "day2": "Día 2 — Briefing",
+      "day2": "Reevaluación",
       "nonNominated": "Equipos no nominados",
       "visits": "Visitas",
       "awards": "Nominaciones",
@@ -238,7 +238,7 @@
     }
   },
   "day2Briefing": {
-    "title": "Briefing Día 2",
+    "title": "Reevaluación",
     "reload": "Actualizar",
     "downloadPdf": "Descargar PDF",
     "notConfigured": "Configure las parejas (tipos MCI/TA), los roles de los jueces (A/B/C/D) y la matriz del Día 2 en el Panel antes de usar esta pantalla.",

@@ -20,7 +20,7 @@
       "addPhoto": "Adicionar Foto",
       "listTeams": "Lista de Times",
       "nominateTeam": "Indicar Times",
-      "day2": "Dia 2 — Briefing",
+      "day2": "Reavaliação",
       "nonNominated": "Times não indicados",
       "visits": "Visitas",
       "awards": "Indicações",
@@ -238,7 +238,7 @@
     }
   },
   "day2Briefing": {
-    "title": "Briefing Dia 2",
+    "title": "Reavaliação",
     "reload": "Atualizar",
     "downloadPdf": "Baixar PDF",
     "notConfigured": "Configure as duplas (tipo MCI/TA), os papéis dos juízes (A/B/C/D) e a matriz do Dia 2 no Dashboard antes de usar esta tela.",

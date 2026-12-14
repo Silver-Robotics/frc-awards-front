@@ -9,7 +9,9 @@
           <v-img
             :src="selectedTeam.imageLink || standardImg"
             height="260"
-            cover
+            :cover="!!selectedTeam.imageLink"
+            :contain="!selectedTeam.imageLink"
+            :style="!selectedTeam.imageLink ? 'background:#f5f5f5; padding:20px' : ''"
             class="team-photo-img"
           >
             <template #placeholder>

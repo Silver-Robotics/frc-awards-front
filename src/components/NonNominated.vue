@@ -3,7 +3,7 @@
     <!-- Image dialog -->
     <v-dialog v-model="dialog" max-width="320">
       <v-card v-if="teams.length > 0">
-        <v-img :src="teamImageSrc" />
+        <v-img :src="teamImageSrc" :cover="teamHasPhoto" :contain="!teamHasPhoto" :style="!teamHasPhoto ? 'background:#f5f5f5; padding:16px' : ''" />
       </v-card>
     </v-dialog>
 
@@ -62,7 +62,7 @@ const dialog = ref(false);
 const selectedIndex = ref(0);
 
 const { teams, loading } = useTeams("awards/non-nominated/teams");
-const { teamImageSrc } = useTeamImage(teams, selectedIndex);
+const { teamImageSrc, teamHasPhoto } = useTeamImage(teams, selectedIndex);
 
 const headers = computed(() => [
   { title: t("nonNominated.headers.state"),      value: "state" },

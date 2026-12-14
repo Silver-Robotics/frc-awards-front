@@ -41,7 +41,9 @@
             <v-img
               :src="displayImage || standardImg"
               height="240"
-              cover
+              :cover="!!displayImage"
+              :contain="!displayImage"
+              :style="!displayImage ? 'background:#f5f5f5; padding:20px' : ''"
             >
               <template #placeholder>
                 <div class="d-flex align-center justify-center h-100">
