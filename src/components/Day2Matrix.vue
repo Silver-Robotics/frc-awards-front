@@ -24,7 +24,47 @@
           <v-chip size="small" variant="tonal" color="primary" class="ml-3">
             {{ ftcRows.length }}
           </v-chip>
+          <v-spacer />
+          <v-chip
+            v-if="selectedAwards.size > 0"
+            size="small"
+            variant="tonal"
+            color="warning"
+            prepend-icon="mdi-filter-remove-outline"
+            class="ml-2"
+            style="cursor:pointer"
+            @click="clearAwardFilter"
+          >
+            {{ selectedAwards.size }} selecionado{{ selectedAwards.size > 1 ? 's' : '' }}
+          </v-chip>
         </v-card-title>
+
+        <!-- Award filter chips -->
+        <div class="px-4 pb-3 pt-1 d-flex flex-wrap" style="gap: 6px">
+          <v-tooltip
+            v-for="award in allFtcAwards"
+            :key="award"
+            location="top"
+            :text="selectedAwards.has(award) ? 'Remover filtro' : 'Filtrar por este prêmio'"
+          >
+            <template #activator="{ props }">
+              <v-chip
+                v-bind="props"
+                size="small"
+                :variant="selectedAwards.has(award) ? 'flat' : 'tonal'"
+                :color="ftcAwardColor(award)"
+                label
+                style="cursor:pointer"
+                @click="toggleAwardFilter(award)"
+              >
+                <v-icon v-if="selectedAwards.has(award)" start icon="mdi-check" size="14" />
+                {{ award }}
+              </v-chip>
+            </template>
+          </v-tooltip>
+        </div>
+
+        <v-divider />
 
         <v-table density="compact">
           <thead>
@@ -35,16 +75,30 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in ftcRows" :key="row.Teams_idTeams">
+            <tr
+              v-for="row in ftcRows"
+              :key="row.Teams_idTeams"
+              :class="rowHighlightClass(row)"
+            >
               <td class="text-mono font-weight-bold">{{ row.teamNumber }}</td>
-              <td>{{ row.teamName }}</td>
+              <td>
+                <span class="d-flex align-center" style="gap: 6px">
+                  <v-icon
+                    v-if="isHighlighted(row)"
+                    icon="mdi-star"
+                    color="warning"
+                    size="16"
+                  />
+                  {{ row.teamName }}
+                </span>
+              </td>
               <td>
                 <div class="d-flex flex-wrap" style="gap: 4px">
                   <v-chip
                     v-for="award in row.awards"
                     :key="award"
                     size="small"
-                    variant="tonal"
+                    :variant="selectedAwards.has(award) ? 'flat' : 'tonal'"
                     :color="ftcAwardColor(award)"
                     label
                   >
@@ -286,7 +340,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { useAwardGroups } from "@/composables/useAwardGroups";
 import { useAwards } from "@/composables/useAwards";
 import { MCI_AWARDS, TA_AWARDS } from "@/constants/awards";
@@ -295,6 +349,40 @@ import { useEventStore } from "@/stores/eventStore";
 
 const eventStore = useEventStore();
 const isFtc = computed(() => eventStore.selectedProgram === "ftc");
+
+// ── Award highlight filter (persisted in localStorage per event) ──────────────
+const storageKey = computed(() =>
+  `ftc-award-highlight-${eventStore.selectedEvent?.value ?? "default"}-${eventStore.selectedYear ?? ""}`
+);
+
+const selectedAwards = ref(new Set());
+
+// Load from localStorage when event changes
+watch(storageKey, (key) => {
+  try {
+    const saved = localStorage.getItem(key);
+    selectedAwards.value = saved ? new Set(JSON.parse(saved)) : new Set();
+  } catch {
+    selectedAwards.value = new Set();
+  }
+}, { immediate: true });
+
+const saveFilter = () => {
+  localStorage.setItem(storageKey.value, JSON.stringify([...selectedAwards.value]));
+};
+
+const toggleAwardFilter = (award) => {
+  const next = new Set(selectedAwards.value);
+  if (next.has(award)) next.delete(award);
+  else next.add(award);
+  selectedAwards.value = next;
+  saveFilter();
+};
+
+const clearAwardFilter = () => {
+  selectedAwards.value = new Set();
+  localStorage.removeItem(storageKey.value);
+};
 
 const { pairs, loading: loadingPairs }               = usePairs();
 const { getGroup, setGroup, saving, loading: loadingGroups } = useAwardGroups();
@@ -314,6 +402,26 @@ const ftcRows = computed(() => {
   }
   return [...byTeam.values()].sort((a, b) => Number(a.teamNumber) - Number(b.teamNumber));
 });
+
+// All awards present in the current event (for filter chips)
+const allFtcAwards = computed(() => {
+  const seen = new Set();
+  for (const row of ftcRows.value) {
+    for (const a of row.awards) seen.add(a);
+  }
+  // Preserve canonical order
+  return Object.keys(FTC_AWARD_COLORS).filter((a) => seen.has(a));
+});
+
+const isHighlighted = (row) => {
+  if (selectedAwards.value.size < 2) return false;
+  return [...selectedAwards.value].every((a) => row.awards.includes(a));
+};
+
+const rowHighlightClass = (row) => {
+  if (selectedAwards.value.size < 2) return "";
+  return isHighlighted(row) ? "row-highlighted" : "row-dimmed";
+};
 
 const FTC_AWARD_COLORS = {
   "Inspire Award":    "deep-purple",
@@ -387,5 +495,14 @@ const taCountForGroup = (grp) =>
 
 .award-name {
   font-size: 0.85rem;
+}
+
+.row-highlighted {
+  background-color: rgba(255, 193, 7, 0.18) !important;
+  font-weight: 600;
+}
+
+.row-dimmed {
+  opacity: 0.35;
 }
 </style>
