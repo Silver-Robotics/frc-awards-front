@@ -293,7 +293,7 @@
                     variant="tonal"
                     size="small"
                     @click="setPlacement(currentTeam, currentAward.name, null)"
-                  >Remover colocação</v-btn>
+                  >Remover premiação</v-btn>
                 </div>
                 <div v-if="isAlreadyPlaced(currentTeam, currentAward.name)" class="a215-notice mt-2">
                   <v-icon icon="mdi-alert-circle" size="14" color="error" class="mr-1" />
