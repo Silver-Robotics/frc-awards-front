@@ -25,7 +25,7 @@ export function useAwards() {
     const ids = new Set();
     for (const award of groupedAwards.value) {
       for (const team of award.teams) {
-        if (team.placement) ids.add(team.Teams_idTeams);
+        if (team.placement || team.awarded) ids.add(team.Teams_idTeams);
       }
     }
     return ids;

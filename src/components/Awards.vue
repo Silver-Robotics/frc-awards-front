@@ -471,9 +471,10 @@ const isAlreadyPlaced = (team, awardName) =>
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const positionClass = (team) => {
-  if (team.placement === 1) return "place-1st";
-  if (team.placement === 2) return "place-2nd";
-  if (team.placement === 3) return "place-3rd";
+  const p = team.placement ?? (team.awarded ? 1 : null); // legacy fallback
+  if (p === 1) return "place-1st";
+  if (p === 2) return "place-2nd";
+  if (p === 3) return "place-3rd";
   return "";
 };
 
@@ -607,9 +608,9 @@ const deleteAward = async (team, award) => {
   background: #ef9a9a;
 }
 
-.place-1st { background: #FFF3B0; border-left: 4px solid #D4A017; }
-.place-2nd { background: #F5F5F5; border-left: 4px solid #8E8E8E; }
-.place-3rd { background: #FBE9E7; border-left: 4px solid #A05C2C; }
+.place-1st { background: #F7E326; border-left: 4px solid #c8a800; font-weight: 700; }
+.place-2nd { background: #d9d9d9; border-left: 4px solid #8E8E8E; }
+.place-3rd { background: #f5cba7; border-left: 4px solid #A05C2C; }
 
 .a215-warning {
   background: #ef9a9a;
