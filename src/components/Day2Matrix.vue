@@ -35,18 +35,22 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in ftcRows" :key="row.Teams_idTeams + row.awardName">
+            <tr v-for="row in ftcRows" :key="row.Teams_idTeams">
               <td class="text-mono font-weight-bold">{{ row.teamNumber }}</td>
               <td>{{ row.teamName }}</td>
               <td>
-                <v-chip
-                  size="small"
-                  variant="tonal"
-                  :color="ftcAwardColor(row.awardName)"
-                  label
-                >
-                  {{ row.awardName }}
-                </v-chip>
+                <div class="d-flex flex-wrap" style="gap: 4px">
+                  <v-chip
+                    v-for="award in row.awards"
+                    :key="award"
+                    size="small"
+                    variant="tonal"
+                    :color="ftcAwardColor(award)"
+                    label
+                  >
+                    {{ award }}
+                  </v-chip>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -298,11 +302,17 @@ const { groupedAwards, loading: loadingAwards }      = useAwards();
 
 // ── FTC simple view ───────────────────────────────────────────────────────────
 const ftcRows = computed(() => {
-  const rows = groupedAwards.value
-    .flatMap((g) => g.teams.map((t) => ({ ...t, awardName: g.name })))
-    .filter((t) => t.nominated);
-  rows.sort((a, b) => Number(a.teamNumber) - Number(b.teamNumber));
-  return rows;
+  const byTeam = new Map();
+  for (const g of groupedAwards.value) {
+    for (const t of g.teams) {
+      if (!t.nominated) continue;
+      if (!byTeam.has(t.Teams_idTeams)) {
+        byTeam.set(t.Teams_idTeams, { ...t, awards: [] });
+      }
+      byTeam.get(t.Teams_idTeams).awards.push(g.name);
+    }
+  }
+  return [...byTeam.values()].sort((a, b) => Number(a.teamNumber) - Number(b.teamNumber));
 });
 
 const FTC_AWARD_COLORS = {
