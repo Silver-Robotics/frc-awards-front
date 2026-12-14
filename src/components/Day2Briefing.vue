@@ -94,7 +94,7 @@
             <v-icon icon="mdi-lightbulb-on-outline" size="16" color="#1565C0" class="mr-1" />
             Think Award — Portfólio de Engenharia
           </div>
-          <v-card elevation="3" class="think-award-card">
+          <v-card elevation="3" class="think-award-card" :class="cardHighlightClass('Think Award')">
             <v-card-title class="d-flex align-center py-3 px-4 header-think" style="gap:8px">
               <v-icon icon="mdi-lightbulb-on-outline" size="18" color="#1565C0" />
               <span class="text-subtitle-2 font-weight-bold">Think Award</span>
@@ -116,7 +116,6 @@
               >
                 <v-icon v-if="isFtcHighlighted(team, 'Think Award')" icon="mdi-star" size="13" color="warning" class="mr-1" />
                 <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
-                <span v-if="team.placement" class="mr-1">{{ placementIcon(team.placement) }}</span>
                 <strong class="team-number">{{ team.teamNumber }}</strong>
                 <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
               </div>
@@ -135,7 +134,7 @@
             :key="award.name"
             cols="12" sm="6" md="4"
           >
-            <v-card elevation="2" class="mb-3 h-100">
+            <v-card elevation="2" class="mb-3 h-100" :class="cardHighlightClass(award.name)">
               <v-card-title class="d-flex align-center py-3 px-4 header-ftc" style="gap:8px">
                 <v-icon icon="mdi-trophy-outline" size="18" color="#BBA13E" />
                 <span class="text-subtitle-2 font-weight-bold">{{ award.name }}</span>
@@ -157,12 +156,8 @@
                 >
                   <v-icon v-if="isFtcHighlighted(team, award.name)" icon="mdi-star" size="13" color="warning" class="mr-1" />
                   <span class="text-caption text-medium-emphasis mr-1" style="min-width:18px">{{ idx + 1 }}.</span>
-                  <span v-if="team.placement" class="mr-1">{{ placementIcon(team.placement) }}</span>
                   <strong class="team-number">{{ team.teamNumber }}</strong>
                   <span class="text-medium-emphasis ml-1 team-name-text">{{ team.teamName }}</span>
-                  <v-chip v-if="team.placement" size="x-small" color="success" variant="flat" class="ml-auto" style="color:#fff">
-                    <v-icon start icon="mdi-trophy" size="11" /> {{ team.placement }}º lugar
-                  </v-chip>
                 </div>
               </v-card-text>
             </v-card>
@@ -558,17 +553,26 @@ const teamsInAward = computed(() => {
   return map;
 });
 
+// Card-level: dim cards NOT in the selection when 2+ selected
+const cardHighlightClass = (awardName) => {
+  if (selectedAwards.value.length < 2) return "";
+  return isSelected(awardName) ? "" : "card-dimmed";
+};
+
 const isFtcHighlighted = (team, currentAwardName) => {
   if (selectedAwards.value.length < 2) return false;
-  // Team must be in ALL selected awards
+  if (!isSelected(currentAwardName)) return false;
+  // Team must appear in ALL other selected awards too
   return selectedAwards.value.every((a) => {
     if (a === currentAwardName) return true;
     return (teamsInAward.value.get(a) ?? new Set()).has(team.Teams_idTeams);
   });
 };
 
+// Team-level: only applies inside selected cards; dim non-matching teams
 const ftcTeamHighlightClass = (team, currentAwardName) => {
   if (selectedAwards.value.length < 2) return "";
+  if (!isSelected(currentAwardName)) return ""; // card itself is dimmed
   return isFtcHighlighted(team, currentAwardName) ? "team-row-highlighted" : "team-row-dimmed";
 };
 
@@ -692,6 +696,11 @@ const groups = computed(() => {
 }
 
 .team-row-dimmed {
-  opacity: 0.3;
+  opacity: 0.28;
+}
+
+.card-dimmed {
+  opacity: 0.25;
+  pointer-events: none;
 }
 </style>
