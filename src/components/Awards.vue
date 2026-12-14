@@ -101,7 +101,7 @@
                 <template #item="{ element: team }">
                   <v-list-item
                     @click="openDialog(team, award)"
-                    :class="[positionClass(team), isAlreadyPlaced(team, award.name) ? 'a215-warning' : (team.nominated ? 'tile' : '')]"
+                    :class="[positionClass(team), team.placement ? '' : (isAlreadyPlaced(team, award.name) ? 'a215-warning' : (team.nominated ? 'tile' : ''))]"
                   >
                     <v-list-item-title>
                       <v-icon v-if="!award.locked" icon="mdi-drag" size="small" class="mr-2 drag-handle" />
@@ -565,6 +565,7 @@ const setPlacement = async (team, award, placement) => {
   if (team.placement === placement) return; // already set
   await apiRequest("awards/awarded", {
     method: "PUT",
+    headers: { eventCode: eventStore.selectedEvent?.value },
     body: JSON.stringify({ id: team.Teams_idTeams, placement, award }),
   });
   dialog.value = false;
