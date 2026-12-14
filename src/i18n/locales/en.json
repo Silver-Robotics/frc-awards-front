@@ -36,6 +36,7 @@
   },
   "login": {
     "title": "Login",
+    "redirecting": "Redirecting to login...",
     "userName": "Username",
     "password": "Password",
     "submit": "Login",

@@ -36,6 +36,7 @@
   },
   "login": {
     "title": "Iniciar sesión",
+    "redirecting": "Redirigiendo al inicio de sesión...",
     "userName": "Nombre de usuario",
     "password": "Contraseña",
     "submit": "Ingresar",
