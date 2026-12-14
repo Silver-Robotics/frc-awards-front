@@ -28,7 +28,7 @@ export function useScriptsPdf() {
    * @param {Map}         opts.scriptByAward    - Map<awardName, script>
    * @param {boolean}     opts.isFTC
    */
-  const generate = ({ specialScript, specialName, leadershipScript = null, winners, scriptByAward, isFTC }) => {
+  const generate = ({ specialScript, specialName, inspireScripts = null, leadershipScript = null, winners, scriptByAward, isFTC }) => {
     const doc  = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const code = eventStore.selectedEvent?.value?.toUpperCase() ?? "—";
     const dateStr = new Date().toLocaleString();
@@ -228,8 +228,19 @@ export function useScriptsPdf() {
 
     // Special award first (Impact / Inspire)
     const accentColor = isFTC ? PURPLE : GOLD;
-    const badgeLabel  = isFTC ? "INSPIRE" : "IMPACT";
-    drawSpecialBlock(specialScript, accentColor, badgeLabel);
+    if (isFTC && inspireScripts && inspireScripts.size > 0) {
+      // Multiple placements: draw each separately
+      const placements = [...inspireScripts.keys()].sort();
+      placements.forEach((p) => {
+        const badge = placements.length > 1
+          ? `INSPIRE — ${p === 1 ? '1º LUGAR' : p === 2 ? '2º LUGAR' : '3º LUGAR'}`
+          : 'INSPIRE';
+        drawSpecialBlock(inspireScripts.get(p), PURPLE, badge);
+      });
+    } else {
+      const badgeLabel = isFTC ? "INSPIRE" : "IMPACT";
+      drawSpecialBlock(specialScript, accentColor, badgeLabel);
+    }
 
     // FTC: FIRST Leadership Award (second special block)
     if (isFTC && leadershipScript) {

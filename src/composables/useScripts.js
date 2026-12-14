@@ -33,16 +33,34 @@ export function useScripts() {
     }
   };
 
-  // O(1) lookup: awardName → script
+  // O(1) lookup: awardName → script (single-winner awards)
+  // For multi-placement awards (Inspire), use inspireScripts instead.
   const scriptByAward = computed(() => {
     const map = new Map();
-    for (const s of scripts.value) map.set(s.awardName, s);
+    for (const s of scripts.value) {
+      if (s.awardName === "Inspire Award") continue; // handled separately
+      map.set(s.awardName, s);
+    }
     return map;
   });
 
-  const impactScript      = computed(() => scriptByAward.value.get("Impact Award")           ?? null);
-  const inspireScript     = computed(() => scriptByAward.value.get("Inspire Award")          ?? null);
-  const leadershipScript  = computed(() => scriptByAward.value.get("FIRST Leadership Award") ?? null);
+  const impactScript     = computed(() => scriptByAward.value.get("Impact Award")           ?? null);
+  const leadershipScript = computed(() => scriptByAward.value.get("FIRST Leadership Award") ?? null);
+
+  // Inspire Award supports multiple placements (1st, 2nd, 3rd)
+  // inspireScripts is a Map: placement (1/2/3) → script
+  const inspireScripts = computed(() => {
+    const map = new Map();
+    for (const s of scripts.value) {
+      if (s.awardName === "Inspire Award") {
+        const p = s.placement ?? 1;
+        map.set(p, s);
+      }
+    }
+    return map;
+  });
+  // Legacy alias for 1st-place (used by PDF and other single-script consumers)
+  const inspireScript = computed(() => inspireScripts.value.get(1) ?? null);
 
   watch(
     () => eventStore.selectedEvent,
@@ -77,11 +95,11 @@ export function useScripts() {
     }
   };
 
-  const submit = async (awardName, teamNumber, teamName, scriptText) => {
+  const submit = async (awardName, teamNumber, teamName, scriptText, placement = null) => {
     await api.apiRequest("scripts", {
       method: "POST",
       headers: eventHeaders(),
-      body: JSON.stringify({ awardName, teamNumber, teamName, scriptText }),
+      body: JSON.stringify({ awardName, teamNumber, teamName, scriptText, placement }),
     });
     await load();
   };
@@ -112,5 +130,5 @@ export function useScripts() {
     await load();
   };
 
-  return { scripts, scriptByAward, impactScript, inspireScript, leadershipScript, loading, refreshing, load, submit, resubmit, updateWinner, accept, reject, syncPlacementForWinner };
+  return { scripts, scriptByAward, impactScript, inspireScript, inspireScripts, leadershipScript, loading, refreshing, load, submit, resubmit, updateWinner, accept, reject, syncPlacementForWinner };
 }
